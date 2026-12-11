@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+import logging
+import threading
+import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.base import BaseHTTPMiddleware
+
+from app.agents import runtime
+from app.api import (
+    amendments,
+    analytics,
+    audit,
+    auth,
+    discovery,
+    documents,
+    evaluations,
+    suppliers,
+    system,
+    tenders,
+    workflows,
+)
+from app.config import REPO_DIR, get_settings
+from app.llm.client import ModelUnavailable
+from app.services import discovery_service
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # request lines would put endpoint addresses in the logs
+log = logging.getLogger("tenderos")
+settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    if settings.secret_key == "change-me" and settings.app_env == "production":
+        raise RuntimeError("SECRET_KEY must be set in production")
+    runtime.checkpointer()  # create the LangGraph checkpoint tables before the first workflow
+    if settings.app_env != "test":
+        runtime.recover_interrupted()  # continue runs that a previous process left unfinished
+    log.info("TENDEROS started (env=%s, inference_mode=%s)", settings.app_env, settings.inference_mode)
+    stop = threading.Event()
+    if settings.ppra_sync_interval_minutes > 0 and settings.app_env != "test":
+        threading.Thread(target=discovery_service.run_scheduler, args=(stop,), daemon=True,
+                         name="public-notice-sync").start()
+    yield
+    stop.set()
+
+
+class SecurityHeaders(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        request.state.request_id = request_id = uuid.uuid4().hex[:12]
+        try:
+            response = await call_next(request)
+        except Exception:
+            # Never leak a stack trace to a client: log it under a reference the user can quote to support.
+            log.exception("unhandled error %s on %s %s", request_id, request.method, request.url.path)
+            response = JSONResponse(status_code=500, content={
+                "detail": f"Something went wrong on our side. Nothing was changed. Reference: {request_id}"})
+        response.headers.setdefault("X-Request-ID", request_id)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        if request.url.path.startswith("/api/"):
+            response.headers.setdefault("Cache-Control", "no-store")
+        return response
+
+
+docs = settings.app_env != "production"
+app = FastAPI(title="TENDEROS API", version="0.1.0", lifespan=lifespan,
+              docs_url="/api/docs" if docs else None, redoc_url=None,
+              openapi_url="/api/openapi.json" if docs else None)
+app.add_middleware(SecurityHeaders)
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=False,
+                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+                   allow_headers=["Authorization", "Content-Type", "Last-Event-ID"],
+                   expose_headers=["Content-Disposition"])
+
+
+@app.exception_handler(ModelUnavailable)
+async def model_unavailable(_: Request, exc: ModelUnavailable) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": f"Model inference unavailable: {exc}"})
+
+
+for module in (system, auth, analytics, tenders, documents, discovery, suppliers, evaluations, amendments, workflows, audit):
+    app.include_router(module.router, prefix="/api")
+
+# Built frontend (production / Docker). In development Vite serves the UI and proxies /api here.
+_dist = settings.frontend_dist or (REPO_DIR / "frontend" / "dist")
+if _dist.exists():
+    app.mount("/assets", StaticFiles(directory=_dist / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def spa(path: str) -> FileResponse:
+        candidate = (_dist / path).resolve()
+        if path and candidate.is_file() and candidate.is_relative_to(_dist.resolve()):
+            return FileResponse(candidate)
+        return FileResponse(_dist / "index.html")
