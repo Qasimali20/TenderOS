@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>TENDEROS</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  @font-face { font-family: Inter; font-weight: 100 900; src: url('../frontend/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2'); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, "Segoe UI", system-ui, sans-serif; color: #0f1b2d; }
+  .slide { width: 1280px; height: 720px; padding: 64px 72px; page-break-after: always; position: relative; overflow: hidden; background: #fff; }
+  .dark { background: #0c1f4d; color: #fff;
+    background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+    background-size: 48px 48px; }
+  h1 { font-size: 60px; line-height: 1.05; letter-spacing: -0.025em; margin: 0; font-weight: 650; }
+  h2 { font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 28px; font-weight: 650; }
+  p, li { font-size: 22px; line-height: 1.45; }
+  .lead { font-size: 26px; line-height: 1.4; color: #42526b; max-width: 900px; }
+  .dark .lead { color: #c9d8ff; }
+  .brand { font-weight: 700; letter-spacing: .2em; font-size: 18px; }
+  .foot { position: absolute; left: 72px; bottom: 36px; font-size: 14px; color: #6b7a90; }
+  .dark .foot { color: #9db3e6; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .card { border: 1px solid #e3e8ef; border-radius: 14px; padding: 26px 28px; }
+  .card h3 { margin: 0 0 10px; font-size: 24px; }
+  .card li { font-size: 19px; margin-bottom: 6px; }
+  ul { padding-left: 22px; margin: 0; }
+  img.shot { width: 100%; border: 1px solid #e3e8ef; border-radius: 10px; box-shadow: 0 18px 50px -20px rgba(12,31,77,.4); }
+  table { border-collapse: collapse; width: 100%; font-size: 19px; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid #e3e8ef; }
+  th { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: #6b7a90; }
+  .tag { font-family: ui-monospace, Menlo, monospace; font-size: 15px; font-weight: 700; }
+  .model { color: #6a4ce2; } .code { color: #257de0; } .person { color: #0e9f6e; }
+  .big { font-size: 64px; font-weight: 650; letter-spacing: -0.02em; line-height: 1; }
+  .stat { border-left: 4px solid #257de0; padding-left: 18px; }
+  .stat span { display: block; font-size: 17px; color: #6b7a90; margin-top: 8px; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid #e3e8ef; border-radius: 14px; overflow: hidden; }
+  .steps div { padding: 22px; border-right: 1px solid #e3e8ef; font-size: 18px; line-height: 1.4; }
+  .steps div:last-child { border-right: 0; }
+  .steps b { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #257de0; margin-bottom: 10px; }
+  .quote { font-family: Georgia, serif; font-size: 22px; }
+  .del { background: #ffe4e6; color: #9f1239; text-decoration: line-through; } .ins { background: #d1fae5; color: #065f46; }
+</style>
+</head>
+<body>
+
+<section class="slide dark">
+  <div class="brand">TENDEROS</div>
+  <h1 style="margin-top:150px; max-width: 1000px;">Specialised agents for both sides of a public tender.</h1>
+  <p class="lead" style="margin-top:28px;">Every requirement traced to its page. Every decision on the record.</p>
+  <div class="foot">AGENT STACK 48 · Specialized AI Agents track</div>
+</section>
+
+<section class="slide">
+  <h2>Tenders are lost on paperwork, not price.</h2>
+  <div class="cols">
+    <div class="card"><h3>If you bid</h3><ul>
+      <li>A bidding document runs to ninety pages; the mandatory conditions are scattered through it.</li>
+      <li>One expired certificate or missed form gets the bid rejected.</li>
+      <li>A corrigendum can quietly invalidate work already done.</li></ul></div>
+    <div class="card"><h3>If you run the tender</h3><ul>
+      <li>Every claim in every bid has to be checked against a document.</li>
+      <li>Scores and price arithmetic must be reproducible.</li>
+      <li>Each mark has to be defended when the award is challenged.</li></ul></div>
+  </div>
+  <div class="foot">TENDEROS</div>
+</section>
+
+<section class="slide">
+  <h2>Eight agents, each with one job.</h2>
+  <table>
+    <tr><th>Agent</th><th>What it does</th></tr>
+    <tr><td><b>Tender Discovery</b></td><td>Reads live notices from PPRA, the World Bank and the EU's TED</td></tr>
+    <tr><td><b>Opportunity Intelligence</b></td><td>Matches tenders to a supplier's profile, with reasons for and against</td></tr>
+    <tr><td><b>Tender Analysis</b></td><td>Turns a bidding document into a register of requirements, cited by page</td></tr>
+    <tr><td><b>Compliance</b></td><td>Maps the supplier's evidence to each requirement</td></tr>
+    <tr><td><b>Bid Preparation</b></td><td>Drafts the response only from that evidence</td></tr>
+    <tr><td><b>Bid Evaluation</b></td><td>Assesses opened bids against one frozen rubric</td></tr>
+    <tr><td><b>Red Team / Integrity</b></td><td>Challenges claims, arithmetic and fairness; flags prompt injection</td></tr>
+    <tr><td><b>Audit and Decision</b></td><td>Assembles the reports and stops for a human decision</td></tr>
+  </table>
+  <div class="foot">Built on LangGraph with PostgreSQL checkpoints. A run interrupted by a restart resumes by itself.</div>
+</section>
+
+<section class="slide">
+  <h2>One requirement, from the page to a status.</h2>
+  <div class="steps">
+    <div><b>1 · Page 33 of a real PPRA document</b><span class="quote">“…shall carry a minimum warranty of one (01) year from the date of delivery/installation.”</span></div>
+    <div><b>2 · Register</b>REQ-025<br>Technical, mandatory<br>Citation verified by code against the page text</div>
+    <div><b>3 · Rule</b><span class="tag">warranty ≥ 1 year<br>issued to the bidder<br>not expired</span></div>
+    <div><b>4 · Status</b>Compliant, partially compliant or missing, with the reason and the document cited</div>
+  </div>
+  <img class="shot" src="slides/workbench.png" alt="Tender Workbench" style="margin-top:22px; height:282px; object-fit:cover; object-position: top;" />
+  <div class="foot">Tender Workbench on PPRA tender P198009</div>
+</section>
+
+<section class="slide">
+  <h2>The agents never decide.</h2>
+  <table>
+    <tr><th>Task</th><th>Done by</th><th>How</th></tr>
+    <tr><td>Reading a 91-page bidding document</td><td class="tag model">Model</td><td>Extraction, every row cited to a page</td></tr>
+    <tr><td>Is the citation really on that page?</td><td class="tag code">Code</td><td>Text comparison against the stored page</td></tr>
+    <tr><td>Expired, or issued to someone else?</td><td class="tag code">Code</td><td>Dates and legal names, compared exactly</td></tr>
+    <tr><td>Does this document support that requirement?</td><td class="tag model">Model</td><td>A reading that can lower a status, never raise one</td></tr>
+    <tr><td>Eligibility gate, scores, price arithmetic</td><td class="tag code">Code</td><td>The approved rubric and the tender's own clauses</td></tr>
+    <tr><td>Publishing, opening bids, scores, the report</td><td class="tag person">Person</td><td>Named, timestamped, in an append-only audit trail</td></tr>
+  </table>
+  <div class="foot">Self-hosted open models (Qwen on vLLM). Tender and bid documents never leave the operator's infrastructure.</div>
+</section>
+
+<section class="slide">
+  <h2>For the authority: sealed, scored, defensible.</h2>
+  <img class="shot" src="slides/evaluation.png" alt="Evaluation Room" style="height:400px; object-fit:cover; object-position: top;" />
+  <p style="font-size:19px; color:#42526b; margin-top:18px;">Bids stay sealed until the deadline. Then every bidder is scored against the same frozen rubric, with the fact counted, the band applied and the evidence behind each mark.</p>
+  <div class="foot">Evaluation Room, sample scenario: three sample bidders on a tender built from a real PPRA bidding document</div>
+</section>
+
+<section class="slide dark">
+  <h2>When the tender changes, nothing goes stale quietly.</h2>
+  <div style="background:#fff; color:#0f1b2d; border-radius:14px; padding:26px 30px; max-width:980px;">
+    <div style="font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:#6b7a90;">Corrigendum → proposed change, cited to the amendment</div>
+    <p class="quote" style="font-size:26px; margin:12px 0 0;">…a minimum warranty of <span class="del">one (01) year</span> <span class="ins">three (03) years</span> from the date of delivery/installation.</p>
+  </div>
+  <ul style="margin-top:30px;">
+    <li>A person approves the change. A new tender version is created; the old one is preserved.</li>
+    <li>The rule is re-derived by code: warranty ≥ 1 year becomes ≥ 3 years.</li>
+    <li>Only the affected checks are re-run. Each supplier sees the status before and after.</li>
+    <li>Lodged bids are never edited. The evaluation is marked stale until it is run again.</li>
+  </ul>
+  <div class="foot">Amendment propagation</div>
+</section>
+
+<section class="slide">
+  <h2>Running today, on real data.</h2>
+  <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin-top: 10px;">
+    <div class="stat"><div class="big" id="n-notices">127</div><span>live public notices on file</span></div>
+    <div class="stat"><div class="big">3</div><span>sources: PPRA, World Bank, TED</span></div>
+    <div class="stat"><div class="big" id="n-cite">98%</div><span>of extracted citations verified by code on the sample tender</span></div>
+    <div class="stat"><div class="big" id="n-secs">~90 s</div><span>to analyse a 91-page bidding document</span></div>
+  </div>
+  <img class="shot" src="slides/market.png" alt="Market Intelligence" style="margin-top:26px; height:300px; object-fit:cover; object-position: top;" />
+  <div class="foot">Market Intelligence: every chart cross-filters on click</div>
+</section>
+
+<section class="slide">
+  <h2>Who it is for, and what comes next.</h2>
+  <div class="cols">
+    <div class="card"><h3>Customers</h3><ul>
+      <li><b>Suppliers and contractors</b> bidding for public contracts: a subscription per company.</li>
+      <li><b>Procuring authorities</b>: a licence per organisation, deployable on their own infrastructure.</li></ul></div>
+    <div class="card"><h3>Next</h3><ul>
+      <li>More national portals behind the same connector interface.</li>
+      <li>Registry look-ups for organisation and certificate verification.</li>
+      <li>Measured extraction accuracy against hand-annotated tenders.</li></ul></div>
+  </div>
+  <p class="lead" style="margin-top:36px; color:#0f1b2d;"><b>Agents prepare and check. People decide.</b></p>
+  <div class="foot">github.com/Qasimali20/TenderOS</div>
+</section>
+
+</body>
+</html>
