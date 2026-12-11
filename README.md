@@ -1,0 +1,141 @@
+# TENDEROS
+
+Evidence-driven procurement platform with two workspaces on one tender lifecycle: suppliers discover
+tenders and prepare bids, procurement authorities evaluate them against a frozen rubric. Eight agents on
+LangGraph do the reading, matching, drafting and critique. Eligibility gates, scoring and price arithmetic
+are computed by code. People approve every consequential step, and nothing is awarded automatically.
+
+The signature scenario: an authority issues an amendment to a published tender. TENDEROS proposes a cited
+change set, a person approves it, a new immutable tender version is created, and only the affected
+compliance checks and evaluation steps are re-run. Earlier versions and results stay viewable.
+
+## Data
+
+- **Tender notices** are read from three public sources and stored with source address, retrieval time and
+  checksum: Pakistan's PPRA EPMS portal (notice page and bidding documents), the World Bank procurement
+  notices API (Pakistan projects by default) and the EU's TED search API. Sources and country filters are
+  set with `TENDER_SOURCES`, `WORLDBANK_COUNTRIES` and `TED_COUNTRIES`. The sync runs on a schedule and on request.
+- **Everything else is entered by its users**: organisations register, suppliers upload their own
+  evidence and type their own prices, authorities upload their own tenders. Nothing is seeded or simulated.
+- **Model outputs** come from the configured model endpoints (`INFERENCE_MODE=live`). If they are down,
+  workflows fail with an error; nothing is invented in their place.
+
+## Stack
+
+- Backend: FastAPI, SQLAlchemy 2, Alembic, LangGraph with PostgreSQL checkpoints, Pydantic schemas for every model output
+- Frontend: React 18, TypeScript, Vite, Tailwind, TanStack Query, Recharts
+- Data: PostgreSQL 17 with pgvector. Documents on a private filesystem path, never a public directory
+- Models: any OpenAI-compatible endpoints (chat, vision, OCR, embeddings), configured in `.env`
+
+## Run it
+
+Requirements: Docker, [uv](https://docs.astral.sh/uv/), Node 20+.
+
+```bash
+# create .env in the repository root first: see "Configuration" below
+docker compose up -d db         # PostgreSQL + pgvector on 127.0.0.1:5437
+
+cd backend
+uv sync
+uv run alembic upgrade head
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8410
+
+cd ../frontend
+npm install
+npm run dev                     # http://localhost:5190, proxies /api to the backend
+```
+
+Open http://localhost:5190. The landing page is public; **Get started** registers an organisation (supplier
+or procuring authority) and its first user, who can then add colleagues under Company & Team.
+
+With `PPRA_SYNC_INTERVAL_MINUTES` set, the backend reads new public notices on start and on that interval.
+To run it by hand: `cd backend && uv run python ../scripts/fetch_public_tenders.py --keyword "IT equipment"`.
+A platform administrator is created with `scripts/create_platform_admin.py`.
+
+A single-container build (backend serving the built frontend on port 8410) is defined in `Dockerfile` and
+started with `docker compose --profile app up`.
+
+## Configuration
+
+Settings are read from a `.env` file in the repository root, which is never committed. Only the first
+group is required; the rest have working defaults.
+
+| Setting | Purpose |
+| --- | --- |
+| `SECRET_KEY` | Signs session tokens. Generate one: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+| `DATABASE_URL` | PostgreSQL connection, e.g. `postgresql+psycopg://USER:PASSWORD@localhost:5437/tenderos` |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` | Used by Docker Compose to create the database. Choose your own password. |
+| `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | OpenAI-compatible chat endpoint used by the agents |
+| `EMBEDDING_BASE_URL`, `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS` | Embeddings for semantic retrieval (1024 dimensions by default) |
+| `REASONING_BASE_URL`, `REASONING_MODEL` | Optional stronger model for difficult interpretation; falls back to the chat model |
+| `VISION_BASE_URL`, `VISION_MODEL`, `OCR_BASE_URL`, `OCR_MODEL` | Optional, for scanned and visually complex pages |
+| `RERANKER_BASE_URL`, `RERANKER_MODEL` | Optional evidence reranker |
+| `INFERENCE_MODE` | `live` (default for real use) calls the endpoints and fails loudly if they are down |
+| `CORS_ORIGINS` | Allowed browser origins, comma-separated |
+| `TENDER_SOURCES` | Enabled public sources: `ppra,worldbank,ted` |
+| `WORLDBANK_COUNTRIES`, `TED_COUNTRIES` | Country filters; empty means all |
+| `PPRA_SYNC_INTERVAL_MINUTES`, `PPRA_SYNC_LIMIT`, `PPRA_SYNC_KEYWORDS` | Sync schedule (0 = on request only), notices per run, optional listing keywords |
+| `MAX_UPLOAD_MB` | Upload size limit, 40 by default |
+
+## How it is used
+
+**Suppliers**: complete the company profile and upload evidence (Company & Team), match open tenders
+(Tender Discovery), analyse a public notice into a requirements register (Tender Workbench), then assess
+eligibility, draft, enter prices and export the bid package (Bid Studio). Bids for public notices are
+submitted on the source portal by the supplier.
+
+**Procuring authorities**: create a tender and upload its documents (Our Tenders), analyse, review and
+approve requirements and rubric, publish, receive sealed bids, open them after the deadline, evaluate and
+approve (Evaluation Room). Amendments are uploaded in the Workbench and propagate to affected bids.
+
+**Platform administrators**: verify organisations (Organisations). An unverified organisation can work
+privately but cannot publish a tender or lodge a bid with another organisation.
+
+## Sample scenario
+
+To see the authority side and amendment propagation without waiting for real bidders, load the labelled
+sample scenario: one sample authority, a tender built from the real PPRA bidding document P198009, and three
+sample bidders with different strengths and gaps. Every sample record has "(sample)" in its name.
+
+```bash
+cd backend
+uv run python ../scripts/fetch_public_tenders.py                               # the bidding document comes from PPRA
+uv run python ../scripts/load_sample_scenario.py setup --deadline-minutes 16   # analysis, three sealed bids
+uv run python ../scripts/load_sample_scenario.py evaluate                      # after the deadline: open and evaluate
+uv run python ../scripts/load_sample_scenario.py remove                        # delete every sample record
+```
+
+Sample sign-ins use the password `sample-tenderos-2026`: `officer@`, `evaluator@` and
+`approver@sample-authority.test`, and `admin@margalla-sample.test`, `admin@indus-sample.test`,
+`admin@chenab-sample.test`. Upload `docs/sample/corrigendum-1-sample.pdf` in the Workbench's Amendments tab
+to watch a warranty change from one to three years propagate.
+
+## Trust boundaries
+
+Enforced in the API, not in the interface:
+
+- A supplier cannot read another supplier's documents, evidence or bid (404, and the attempt is audited).
+- The authority sees only the count of sealed bids until the recorded bid-opening step.
+- Suppliers cannot see evaluation data or alter a tender or rubric.
+- An approved tender version and rubric are immutable. Changes go through an approved amendment.
+- The audit table rejects updates and deletes at the database level.
+
+## Tests
+
+```bash
+cd backend && uv run pytest      # uses an isolated tenderos_test database and no model endpoints
+cd frontend && npm run typecheck && npm run build
+```
+
+The backend suite covers accounts and team management, scoring and arithmetic, the compliance rules,
+tenant isolation, bid opening, amendment versioning and impact, and prompt-injection handling.
+
+## Known limits
+
+- Extraction and matching quality has not been measured against an annotated ground-truth set yet, so no accuracy figures are claimed.
+- Uploads are type- and size-checked. There is no malware scanner.
+- TENDEROS never submits to an external portal. Bids for public notices are exported and submitted by the supplier.
+- There is no email delivery yet: administrators set colleagues' initial passwords, and there is no self-service password reset.
+- Organisation verification is a manual review by a platform administrator; there is no registry lookup.
+
+The full product brief is in `docs/PRODUCT_SPEC.md`.
