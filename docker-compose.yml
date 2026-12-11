@@ -1,0 +1,45 @@
+# TENDEROS local stack.
+#   docker compose up -d db          -> PostgreSQL + pgvector only (develop with host backend/frontend)
+#   docker compose --profile app up  -> database + the built application on http://localhost:8410
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: tenderos-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tenderos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tenderos}
+      POSTGRES_DB: ${POSTGRES_DB:-tenderos}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5437}:5432"
+    volumes:
+      - tenderos-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tenderos-app
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tenderos}:${POSTGRES_PASSWORD:-tenderos}@db:5432/${POSTGRES_DB:-tenderos}
+      DOCUMENT_STORAGE_PATH: /data/documents
+      FRONTEND_DIST: /app/frontend-dist
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-8410}:8410"
+    volumes:
+      - tenderos-documents:/data/documents
+    restart: unless-stopped
+
+volumes:
+  tenderos-pgdata:
+  tenderos-documents:

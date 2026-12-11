@@ -1,0 +1,15 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+backend/data/documents/
+backend/data/exports/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+# Public bidding documents are re-read from their sources by the sync; they are not redistributed here.
+backend/data/fixtures/tenders/
+backend/data/fixtures/llm_cache/
+*.tsbuildinfo
