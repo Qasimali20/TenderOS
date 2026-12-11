@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; scroll-padding-top: 4.5rem; font-feature-settings: "cv11", "ss01"; }
+  body { @apply bg-canvas text-ink text-[14px] leading-[1.45]; }
+  h1 { @apply text-[24px] font-semibold leading-8 tracking-[-0.02em]; }
+  h2 { @apply text-[15px] font-semibold tracking-[-0.005em]; }
+  ::selection { @apply bg-brand-100; }
+  :focus-visible { @apply outline-none ring-2 ring-brand-500/50 ring-offset-1; }
+}
+
+@layer components {
+  .card { @apply rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,27,45,.04)]; }
+  .label { @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint; }
+  .th { @apply px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint; }
+  .td { @apply px-4 py-3 align-top; }
+  .input { @apply h-9 w-full rounded-lg border border-line bg-white px-3 text-[14px] placeholder:text-ink-faint transition-colors hover:border-slate-300 focus:border-brand-500; }
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+  /* The fine grid used on dark surfaces: sidebar, tender banner, landing page. */
+  .grid-lines {
+    background-image: linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+}
+
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.pulse-dot { animation: pulse-dot 1.2s ease-in-out infinite; }
