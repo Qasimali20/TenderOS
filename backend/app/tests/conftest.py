@@ -10,7 +10,7 @@ os.environ.update(
     APP_ENV="test", DATABASE_URL=f"{_BASE}/tenderos_test", INFERENCE_MODE="fixture", SECRET_KEY="test-secret-key-for-the-isolated-test-database",
     DOCUMENT_STORAGE_PATH=tempfile.mkdtemp(prefix="tenderos-test-docs-"), LLM_BASE_URL="", REASONING_BASE_URL="",
     EMBEDDING_BASE_URL="", OCR_BASE_URL="", VISION_BASE_URL="", RERANKER_BASE_URL="",
-    EXPENSIVE_CALLS_PER_MINUTE="1000",
+    EXPENSIVE_CALLS_PER_MINUTE="1000", WELLKNOWN_HANDLE="", WELLKNOWN_API_KEY="", PROXY_SHARED_SECRET="",
 )
 
 from datetime import date, datetime, timedelta  # noqa: E402
