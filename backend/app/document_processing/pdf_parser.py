@@ -9,6 +9,8 @@ log = logging.getLogger("tenderos.docs")
 
 SCANNED_TEXT_THRESHOLD = 40  # fewer extractable characters than this on a page with images => treat as scanned
 OCR_DPI = 170
+MAX_OCR_PAGES = 120        # scanned pages sent to OCR per document; the rest are stored without text
+MAX_PAGE_POINTS = 4000     # about 1.4 m: larger than any real page
 
 
 @dataclass(slots=True)
@@ -19,14 +21,28 @@ class ParsedPage:
     needs_ocr_png: bytes | None = None
 
 
-def parse_pdf(data: bytes) -> list[ParsedPage]:
+class DocumentTooLarge(ValueError):
+    pass
+
+
+def _renderable(page: pymupdf.Page) -> bool:
+    """A page with an absurd media box would allocate gigabytes when rasterised; never render one."""
+    return max(page.rect.width, page.rect.height) <= MAX_PAGE_POINTS
+
+
+def parse_pdf(data: bytes, max_pages: int | None = None) -> list[ParsedPage]:
     """Text and page boundaries. Pages with no text layer are rendered for OCR by the caller."""
     pages: list[ParsedPage] = []
     with pymupdf.open(stream=data, filetype="pdf") as doc:
+        if max_pages is not None and doc.page_count > max_pages:
+            raise DocumentTooLarge(f"{doc.page_count} pages")
+        scanned = 0
         for index, page in enumerate(doc, start=1):
             text = page.get_text("text").strip()
             parsed = ParsedPage(page_number=index, text=text)
-            if len(text) < SCANNED_TEXT_THRESHOLD and (page.get_images(full=False) or page.get_drawings()):
+            if (len(text) < SCANNED_TEXT_THRESHOLD and scanned < MAX_OCR_PAGES and _renderable(page)
+                    and (page.get_images(full=False) or page.get_drawings())):
+                scanned += 1
                 parsed.needs_ocr_png = page.get_pixmap(dpi=OCR_DPI).tobytes("png")
             pages.append(parsed)
     return pages
@@ -38,6 +54,8 @@ def render_page_png(data: bytes, page_number: int, *, highlight: str | None = No
         if not 1 <= page_number <= doc.page_count:
             raise IndexError("page out of range")
         page = doc[page_number - 1]
+        if not _renderable(page):
+            raise IndexError("page cannot be rendered")
         if highlight:
             for rect in _find_excerpt(page, highlight):
                 annot = page.add_highlight_annot(rect)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hmac
 import logging
+import re
 import threading
 import uuid
 from collections.abc import AsyncIterator
@@ -34,6 +35,20 @@ from app.services import discovery_service
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)  # request lines would put endpoint addresses in the logs
 log = logging.getLogger("tenderos")
+
+
+class _RedactTokens(logging.Filter):
+    """Images and event streams carry the session token in the query string; never write it to a log."""
+
+    _token = re.compile(r"(access_token=)[^&\s\"]+")
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.args:
+            record.args = tuple(self._token.sub(r"\1[redacted]", a) if isinstance(a, str) else a for a in record.args)
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_RedactTokens())
 settings = get_settings()
 
 
@@ -80,6 +95,11 @@ class ProxyOnly(BaseHTTPMiddleware):
         supplied = request.headers.get("x-proxy-secret", "")
         if not hmac.compare_digest(supplied.encode(), settings.proxy_shared_secret.encode()):
             return JSONResponse(status_code=403, content={"detail": "Forbidden"})
+        # Only the proxy can set this header, and only requests that proved the secret get here, so it is
+        # the visitor's real address. Without it every visitor would share one sign-in throttle.
+        visitor = request.headers.get("x-client-ip", "").strip()
+        if visitor and len(visitor) <= 45:
+            request.scope["client"] = (visitor, 0)
         return await call_next(request)
 
 

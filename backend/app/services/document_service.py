@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import logging
+import zipfile
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -16,7 +18,7 @@ from app.db.models import Document, DocumentChunk, DocumentPage
 from app.document_processing import chunking
 from app.document_processing.ocr_client import ocr_scanned_pages
 from app.document_processing.office_parser import parse_docx, parse_xlsx
-from app.document_processing.pdf_parser import ParsedPage, parse_pdf
+from app.document_processing.pdf_parser import DocumentTooLarge, ParsedPage, parse_pdf
 from app.llm.client import ModelUnavailable, get_llm
 
 log = logging.getLogger("tenderos.docs")
@@ -72,12 +74,35 @@ def validate_upload(filename: str, data: bytes) -> tuple[str, str]:
     return ext, mime
 
 
+MAX_PAGES = 800                           # largest real bidding document seen so far is under 600 pages
+MAX_UNPACKED_BYTES = 150 * 1024 * 1024    # DOCX and XLSX are zip archives: refuse a decompression bomb
+MAX_ARCHIVE_MEMBERS = 5000
+
+
+def _check_archive(data: bytes) -> None:
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            members = archive.infolist()
+    except zipfile.BadZipFile as exc:
+        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "The file is not a valid Office document") from exc
+    if len(members) > MAX_ARCHIVE_MEMBERS or sum(m.file_size for m in members) > MAX_UNPACKED_BYTES:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "The document is too large to process")
+
+
 def _parse(ext: str, data: bytes) -> list[ParsedPage]:
     if ext == ".pdf":
-        return parse_pdf(data)
-    if ext == ".docx":
-        return parse_docx(data)
-    return parse_xlsx(data)
+        try:
+            pages = parse_pdf(data, max_pages=MAX_PAGES)
+        except DocumentTooLarge as exc:
+            raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                                f"The document has more than {MAX_PAGES} pages and cannot be processed") from exc
+    else:
+        _check_archive(data)
+        pages = parse_docx(data) if ext == ".docx" else parse_xlsx(data)
+    if len(pages) > MAX_PAGES:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                            f"The document has more than {MAX_PAGES} pages and cannot be processed")
+    return pages
 
 
 def store_document(
@@ -140,6 +165,9 @@ def store_document(
         ) for c, v in zip(chunks, vectors, strict=True))
         document.page_count = len(pages)
         document.processing_status = "processed"
+    except HTTPException:  # refused on purpose (too large): nothing is kept
+        path.unlink(missing_ok=True)
+        raise
     except Exception as exc:  # corrupt or unreadable file: keep the original, report the failure
         log.exception("document processing failed for %s", document.id)
         document.processing_status = "failed"
