@@ -1,0 +1,23 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "TENDEROS",
+    "identifier": "tender-os-henna.vercel.app"
+  },
+  "entries": [
+    {
+      "identifier": "urn:ai:tender-os-henna.vercel.app:mcp:tenderos",
+      "displayName": "TENDEROS public procurement data (MCP server)",
+      "type": "application/mcp-server+json",
+      "url": "https://tender-os-henna.vercel.app/api/mcp",
+      "description": "Read-only MCP server (Streamable HTTP, no authentication). Search live public tender notices from PPRA (Pakistan), the World Bank and TED (EU); read a tender's requirements register with every requirement cited to its page; read the evaluation rubric and amendments; screen a bid against mandatory rules.",
+      "representativeQueries": [
+        "find open public tenders for IT equipment in Pakistan",
+        "what are the mandatory requirements of this tender and which page states each one",
+        "what changed in the latest corrigendum to this tender",
+        "how will bids for this tender be scored",
+        "is my company missing any mandatory document for this tender"
+      ]
+    }
+  ]
+}

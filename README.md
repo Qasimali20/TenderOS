@@ -140,6 +140,29 @@ tenant isolation, bid opening, amendment versioning and impact, and prompt-injec
 
 The full product brief is in `docs/PRODUCT_SPEC.md`.
 
+## For other AI agents: the MCP server
+
+TENDEROS is also a tool other agents can call. `POST /api/mcp` is a Model Context Protocol server (Streamable
+HTTP, stateless, no sign-in). It is read-only and limited to data that is already public.
+
+| Tool | What an agent gets |
+|---|---|
+| `search_tenders` | Live public tender notices from PPRA, the World Bank and TED, by keyword, source and deadline |
+| `get_tender` | Buyer, deadline, source link and versions of one tender |
+| `list_requirements` | The requirements register: each requirement with the page it was quoted from, the quoted text, whether code verified the citation, and its machine-checkable rule |
+| `get_evaluation_rubric` | Published criteria, marks and scoring bands |
+| `list_amendments` | What each approved amendment changed, before and after |
+| `check_bid_readiness` | Rule-level screening of facts an agent declares about a company's documents: missing, expired, issued to another entity, below a published threshold |
+
+Connect any MCP client to the public endpoint:
+
+```bash
+claude mcp add --transport http tenderos https://tender-os-henna.vercel.app/api/mcp
+```
+
+The server makes no model calls and stores nothing. Bids, evidence libraries, evaluations and audit data are
+not reachable through it. It is advertised for discovery at `/.well-known/ai-catalog.json`.
+
 ## Public demo behind Vercel
 
 The public demo keeps the backend private. Vercel serves the built frontend and a small edge function

@@ -43,6 +43,15 @@ export default async function handler(request: Request): Promise<Response> {
     });
     const responseHeaders = new Headers(upstream.headers);
     ["connection", "keep-alive", "transfer-encoding"].forEach((name) => responseHeaders.delete(name));
+    // A redirect issued by the backend names the backend's own address. Point it back at this site instead,
+    // so the private address is never sent to a browser.
+    const location = responseHeaders.get("location");
+    if (location) {
+      const resolved = new URL(location, target);
+      if (resolved.origin === new URL(target).origin) {
+        responseHeaders.set("location", resolved.pathname + resolved.search);
+      }
+    }
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {
     return Response.json({ detail: "The demo backend is not reachable right now. Please try again shortly." },

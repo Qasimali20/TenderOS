@@ -23,11 +23,11 @@ Communities; Human+AI Collaboration & Trust).
 >
 > The agents never decide. Eligibility gates, weighted scores and price arithmetic are computed by code from the published rules. Publishing, opening bids, unclear eligibility, scores and the final report each need a named person. When a tender is amended, TENDEROS versions it, shows exactly what changed, and re-checks only the bids and evaluations the change touches.
 >
-> Everything runs on self-hosted open models, so tender and bid documents never leave the operator's infrastructure. Workflows are built on LangGraph with checkpoints: a run interrupted by a restart resumes by itself. Every action lands in an append-only audit trail.
+> Everything runs on self-hosted open models, so documents never leave the operator's infrastructure. Workflows are built on LangGraph with checkpoints, and every action lands in an append-only audit trail. Other agents can use it too: a read-only MCP server exposes public tenders and their cited requirements.
 >
 > It is for suppliers who bid for public contracts and for the authorities who run them: public institutions get a faster, fairer and fully explainable evaluation, and every consequential decision stays with a named person.
 
-**Categories and technologies**: AI agents, multi-agent systems, LangGraph, FastAPI, React, PostgreSQL, pgvector, vLLM, Qwen, Vercel (Built on Vercel), document understanding, retrieval, reranking.
+**Categories and technologies**: AI agents, multi-agent systems, LangGraph, FastAPI, React, PostgreSQL, pgvector, vLLM, Qwen, Vercel (Built on Vercel), MCP server, Wellknown, document understanding, retrieval, reranking.
 
 **GitHub repository**: https://github.com/Qasimali20/TenderOS
 
@@ -67,6 +67,11 @@ React + TypeScript UI ── /api ──> FastAPI
   scores and price corrections, and builds the amendment change set.
 - **Integrations.** Public tender sources (PPRA, World Bank, TED) through a common connector interface; any
   OpenAI-compatible model endpoint; DOCX and XLSX export of bids and evaluation reports.
+- **Agent-ready tool.** `POST /api/mcp` is a read-only Model Context Protocol server (Streamable HTTP, no
+  sign-in) with six tools: `search_tenders`, `get_tender`, `list_requirements`, `get_evaluation_rubric`,
+  `list_amendments` and `check_bid_readiness`. Any MCP client can connect to
+  `https://tender-os-henna.vercel.app/api/mcp`; the server is advertised at `/.well-known/ai-catalog.json` for
+  discovery indexes. It returns only public data, makes no model calls and stores nothing.
 - **Intended use.** A supplier prepares an evidence-backed bid; a procuring authority analyses a tender,
   opens sealed bids, evaluates them against one approved rubric and handles amendments with a full audit trail.
 
