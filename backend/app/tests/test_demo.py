@@ -48,6 +48,18 @@ def test_each_visitor_gets_an_isolated_copy_and_the_template_is_untouched(client
     copied_bid = evaluation["results"]["bids"][0]["bid_id"]
     assert copied_bid != template_bid.id and world.db.get(Bid, copied_bid).tender_id == tender_a
 
+    # Documents in a copy open: the copy has its own document record, backed by the template's stored file.
+    evidence = client.get("/api/supplier/evidence", headers={"Authorization": f"Bearer {client.post('/api/demo/sign-in', json={'persona': 'supplier', 'workspace': first['workspace']}).json()['token']}"}).json()
+    assert evidence and client.get(f"/api/documents/{evidence[0]['document_id']}/pages/1/image",
+                                   headers={"Authorization": f"Bearer {client.post('/api/demo/sign-in', json={'persona': 'supplier', 'workspace': first['workspace']}).json()['token']}"}).status_code == 200
+    template_evidence = client.get("/api/supplier/evidence", headers=world.headers(world.admin_a)).json()
+    assert evidence[0]["document_id"] != template_evidence[0]["document_id"]
+
+    # A copied bidder keeps its legal name, so a certificate issued to it still passes the legal-entity rule.
+    from app.db.models import SupplierProfile
+    copied_supplier = world.db.scalars(select(User).where(User.email == f"admin+{first['workspace'].lower()}@margalla-sample.test")).one()
+    assert world.db.get(SupplierProfile, copied_supplier.organization_id).legal_name == world.db.get(SupplierProfile, world.supplier_a.id).legal_name
+
     # Isolation: one visitor's copy is invisible to another, and to the template's own users.
     assert client.get(f"/api/tenders/{tender_b}/evaluation", headers=a).status_code == 404
     assert client.get(f"/api/tenders/{tender_a}", headers=world.headers(world.officer)).status_code == 404

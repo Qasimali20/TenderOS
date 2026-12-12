@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import secrets
+import shutil
 import string
 from datetime import timedelta
 from typing import Any
@@ -20,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.db import models as m
 from app.db.base import Base, new_id, utcnow
+from app.services import document_service
 
 TAG = "(sample)"
 TENDER_REF = "SAMPLE-IT-2026-01"
@@ -134,15 +136,18 @@ def create_copy(db: Session) -> str:
         for row in items:
             clone = {k: _remap(v, ids) for k, v in row.items() if k not in identity}
             if table.name == "organizations":
+                # Only the workspace label changes. The bidder's legal name (on its profile) stays exactly as it
+                # appears on its certificates, so legal-entity checks behave as they do in the template.
                 clone["name"] = clone["name"].replace(TAG, f"(sample · {code})")
             elif table.name == "users":
                 local, _, domain = clone["email"].partition("@")
                 clone["email"] = f"{local}+{code.lower()}@{domain}"
                 clone["password_hash"] = None  # copies are entered through the demo button, never by password
-            elif table.name == "supplier_profiles":
-                clone["legal_name"] = clone["legal_name"].replace(TAG, f"(sample · {code})")
             elif table.name == "workflow_runs":
                 clone["idempotency_key"] = None
+            elif table.name == "documents":
+                # The copy reads the template's stored file: the bytes are identical and never modified.
+                clone["storage_key"] = row["storage_key"]
             clones.append(clone)
         if clones:
             db.execute(insert(table), clones)
@@ -157,6 +162,11 @@ def delete_scenario(db: Session, org_ids: list[str]) -> None:
     for table in reversed(Base.metadata.sorted_tables):
         if table in scope and table.name != "audit_events":  # the audit log is append-only by design
             db.execute(delete(table).where(scope[table]))
+    # Files a copy uploaded itself live under its own organisations' folders; the template's files are elsewhere.
+    for org_id in org_ids:
+        folder = document_service._safe_path(org_id)
+        if folder.is_dir():
+            shutil.rmtree(folder, ignore_errors=True)
 
 
 def prune(db: Session) -> int:
