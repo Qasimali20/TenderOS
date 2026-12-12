@@ -2,7 +2,7 @@
 
 AGENT STACK 48. Submissions close 13 December 2026 at 17:00 CET (16:00 UTC, 9:00 PM in Pakistan).
 
-Track: **Specialized AI Agents**, and the special track **Human+Tech Week** (areas: Flourishing Cities &
+Tracks: **Specialized AI Agents**, **Tools and Toolkit for AI Agents** (the MCP server and its Wellknown listing), and the special track **Human+Tech Week** (areas: Flourishing Cities &
 Communities; Human+AI Collaboration & Trust).
 
 ## Form fields
@@ -13,19 +13,19 @@ Communities; Human+AI Collaboration & Trust).
 
 **Short description** (50 to 255 characters)
 
-> Eight specialised agents read real public tenders, trace every requirement to its page, check a bidder's evidence, draft the bid and help authorities evaluate. Code decides gates and scores; people approve.
+> AI agents for both sides of a public tender. They trace every requirement to its page, check a bidder's evidence, draft the bid and help authorities score it. Code decides gates and scores; people approve. Try it in one click.
 
 **Long description** (600 to 2000 characters)
 
-> Public tenders are won and lost on paperwork. A bidding document runs to ninety pages, the mandatory conditions are scattered through it, and one expired certificate or missed form gets a bid rejected. On the other side of the table, procurement officers must check every claim in every bid and defend each mark they award.
+> Public tenders are lost on paperwork, not price. A bidding document runs to ninety pages, and one expired certificate or missed form gets a bid rejected. Across the table, procurement officers must check every claim in every bid and defend each mark they award.
 >
-> TENDEROS puts eight specialised agents on that work, for both sides of the tender. It reads live notices from Pakistan's PPRA portal, the World Bank and the EU's TED. The Tender Analysis agent turns a bidding document into a register of requirements, each one cited to its page, and code then verifies that the quoted words are really there. The Compliance agent maps a supplier's certificates, contracts and financials to each requirement. The Bid Preparation agent drafts the response only from that evidence, and a Red Team agent challenges every statement. For authorities, bids stay sealed until the deadline, then the Bid Evaluation agent assesses them against one frozen rubric.
+> TENDEROS puts eight specialised agents on that work, for suppliers and for procuring authorities. It reads live notices from Pakistan's PPRA portal, the World Bank and the EU's TED. The Tender Analysis agent turns a real 91-page bidding document into 52 requirements in about 90 seconds, each cited to its page, and code verifies the quoted words are really there (98% on the sample). The Compliance agent maps a supplier's certificates, contracts and financials to each requirement. The Bid Preparation agent drafts the response only from that evidence, and a Red Team agent challenges every statement. For authorities, bids stay sealed until the deadline, then the Bid Evaluation agent assesses them against one frozen rubric.
 >
-> The agents never decide. Eligibility gates, weighted scores and price arithmetic are computed by code from the published rules. Publishing, opening bids, unclear eligibility, scores and the final report each need a named person. When a tender is amended, TENDEROS versions it, shows exactly what changed, and re-checks only the bids and evaluations the change touches.
+> The agents never decide. Eligibility gates, scores and price arithmetic are computed by code from the published rules, and publishing, opening bids, scores and the final report each need a named person. When a tender is amended, TENDEROS versions it, shows exactly what changed and re-checks only what the change touches. In the sample, raising the warranty from one year to three makes the top-scoring, lowest-priced bid fail the mandatory gate.
 >
-> Everything runs on self-hosted open models, so documents never leave the operator's infrastructure. Workflows are built on LangGraph with checkpoints, and every action lands in an append-only audit trail. Other agents can use it too: a read-only MCP server exposes public tenders and their cited requirements.
+> Everything runs on self-hosted open models, so documents never leave the operator's infrastructure. Workflows run on LangGraph with checkpoints, and every action lands in an append-only audit trail. Other agents can use it too: a read-only MCP server, listed and verified in the Wellknown index, exposes public tenders and their cited requirements.
 >
-> It is for suppliers who bid for public contracts and for the authorities who run them: public institutions get a faster, fairer and fully explainable evaluation, and every consequential decision stays with a named person.
+> Try it without an account: one click on the landing page opens a private copy of a sample tender with three bidders, and a guide walks you through the amendment.
 
 **Categories and technologies**: AI agents, multi-agent systems, LangGraph, FastAPI, React, PostgreSQL, pgvector, vLLM, Qwen, Vercel (Built on Vercel), MCP server, Wellknown, document understanding, retrieval, reranking.
 
