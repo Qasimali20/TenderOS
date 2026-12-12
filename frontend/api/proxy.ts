@@ -20,6 +20,9 @@ export default async function handler(request: Request): Promise<Response> {
   const incoming = new URL(request.url);
   const path = incoming.searchParams.get("__path") ?? "";
   incoming.searchParams.delete("__path");
+  // Vercel also appends the rewrite's own `path` parameter; drop it when it is that duplicate, so the
+  // backend sees the query exactly as the browser sent it.
+  if (incoming.searchParams.get("path") === path) incoming.searchParams.delete("path");
   const query = incoming.searchParams.toString();
   const target = `${backend.replace(/\/+$/, "")}/api/${path}${query ? `?${query}` : ""}`;
 
