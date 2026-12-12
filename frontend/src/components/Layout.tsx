@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import {
-  BadgeCheck, BarChart3, Building2, ChevronDown, FileText, LayoutDashboard, LogOut, PenLine, Scale, ScrollText, Search, ServerCog, Workflow,
+  BadgeCheck, BarChart3, Building2, ChevronDown, FileText, LayoutDashboard, LogOut, Menu, PenLine, Scale, ScrollText, Search, ServerCog, Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 
 import { api } from "@/api/client";
 import { useSession } from "@/app/session";
@@ -107,10 +107,16 @@ export function Layout({ children }: { children: ReactNode }) {
   const { me } = useSession();
   const health = useQuery({ queryKey: ["health"], queryFn: () => api.get<Health>("/health"), refetchInterval: 60_000 });
   const live = health.data?.effective_inference === "live" && health.data.models.llm?.status === "ok";
+  // Below the `lg` breakpoint the navigation is a drawer, so the page keeps the full width of a phone or tablet.
+  const [navOpen, setNavOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => setNavOpen(false), [pathname]);
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <nav aria-label="Main" className="grid-lines flex w-[248px] shrink-0 flex-col bg-brand-900 text-brand-100">
+      {navOpen && <button type="button" aria-label="Close menu" onClick={() => setNavOpen(false)} className="fixed inset-0 z-40 bg-slate-900/50 lg:hidden" />}
+      <nav aria-label="Main" className={clsx("grid-lines fixed inset-y-0 left-0 z-50 flex w-[248px] shrink-0 flex-col bg-brand-900 text-brand-100 transition-transform duration-200 lg:static lg:translate-x-0",
+        navOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full")}>
         <Link to="/app" className="flex h-16 items-center px-5"><Brand tone="light" /></Link>
         <div className="flex-1 overflow-y-auto px-3 pb-3 scroll-thin">
           {NAV[me.organization_type].map((group) => (
@@ -136,12 +142,16 @@ export function Layout({ children }: { children: ReactNode }) {
       </nav>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line bg-white px-8">
-          <div className="min-w-0 leading-tight">
+        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-white px-4 lg:px-8">
+          <button type="button" onClick={() => setNavOpen(true)} aria-label="Open menu" aria-expanded={navOpen}
+            className="-ml-1 grid h-9 w-9 shrink-0 place-items-center rounded-md border border-line text-ink-soft hover:bg-slate-50 lg:hidden">
+            <Menu className="h-5 w-5" />
+          </button>
+          <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate font-semibold">{me.organization_name}</div>
-            <div className="text-[11px] text-ink-faint">{WORKSPACE[me.organization_type]}</div>
+            <div className="truncate text-[11px] text-ink-faint">{WORKSPACE[me.organization_type]}</div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             {!me.organization_verified && me.organization_type !== "platform" && (
               <Link to="/app/organisation?tab=verification" className="hidden items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-600/25 md:inline-flex">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />Organisation not verified
@@ -155,7 +165,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <UserMenu />
           </div>
         </header>
-        <main className="min-h-0 flex-1 overflow-y-auto scroll-thin"><div className="mx-auto max-w-[1560px] px-8 py-7">{children}</div></main>
+        <main className="min-h-0 flex-1 overflow-y-auto scroll-thin"><div className="mx-auto max-w-[1560px] px-4 py-5 lg:px-8 lg:py-7">{children}</div></main>
         <DemoGuide />
       </div>
     </div>

@@ -14,12 +14,12 @@ export function Tile({ title, note, children, className, flush, action }: {
   title: ReactNode; note?: ReactNode; children: ReactNode; className?: string; flush?: boolean; action?: ReactNode;
 }) {
   return (
-    <section className={clsx("flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,27,45,.04)]", className)}>
-      <header className="flex items-center justify-between gap-3 px-5 pb-1 pt-4">
+    <section className={clsx("flex min-h-0 min-w-0 flex-col rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,27,45,.04)]", className)}>
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5 pb-1 pt-4">
         <h2 className="min-w-0 truncate text-[14px] font-semibold text-slate-800">{title}</h2>
-        <span className="flex shrink-0 items-center gap-2 text-[12px] text-slate-400">{note}{action}</span>
+        <span className="flex max-w-full flex-wrap items-center gap-2 text-[12px] text-slate-400 sm:shrink-0">{note}{action}</span>
       </header>
-      <div className={clsx("min-h-0 flex-1", flush ? "pt-2" : "px-5 pb-5 pt-3")}>{children}</div>
+      <div className={clsx("min-h-0 flex-1", flush ? "overflow-x-auto pt-2" : "px-5 pb-5 pt-3")}>{children}</div>
     </section>
   );
 }

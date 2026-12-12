@@ -53,7 +53,7 @@ export function DemoGuide() {
   const { enterDemo } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [open, setOpen] = useState(() => sessionStorage.getItem("tenderos.demo-guide") !== "closed");
+  const [open, setOpen] = useState(() => (sessionStorage.getItem("tenderos.demo-guide") ?? (window.innerWidth < 640 ? "closed" : "open")) !== "closed");
   const [busy, setBusy] = useState(false);
   const state = guide.data;
   if (!state?.demo) return null;
@@ -67,6 +67,7 @@ export function DemoGuide() {
       navigate(path);
     } finally {
       setBusy(false);
+      if (window.innerWidth < 640) setOpen(false);  // on a phone the guide would cover the page it just opened
     }
   };
   const list = steps(state);
@@ -82,7 +83,7 @@ export function DemoGuide() {
   const currentIndex = amended && matches[5] ? 5 : amended && matches[4] ? 4 : matches.indexOf(true);
 
   return (
-    <aside aria-label="Demo guide" className="fixed bottom-5 right-5 z-40 w-[330px] overflow-hidden rounded-xl border border-line bg-white shadow-[0_18px_50px_-12px_rgba(12,31,77,.35)]">
+    <aside aria-label="Demo guide" className="fixed bottom-3 right-3 z-30 w-[330px] max-w-[calc(100vw-1.5rem)] overflow-hidden sm:bottom-5 sm:right-5 rounded-xl border border-line bg-white shadow-[0_18px_50px_-12px_rgba(12,31,77,.35)]">
       <button type="button" onClick={toggle} className="flex w-full items-center justify-between gap-2 bg-brand-900 px-4 py-2.5 text-left text-white">
         <span className="flex items-center gap-2 text-[13px] font-semibold"><Compass className="h-4 w-4" />Demo guide</span>
         <span className="flex items-center gap-2 text-[11px] text-brand-100">private workspace {state.workspace}{open ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}</span>

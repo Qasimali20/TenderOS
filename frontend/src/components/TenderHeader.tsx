@@ -20,13 +20,13 @@ export function TenderHeader({ tender, tenders, onSelect, actions }: {
   ];
   return (
     <div className="mb-4 rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,27,45,.04)]" style={{ borderLeft: "4px solid #257de0" }}>
-      <div className="flex flex-wrap items-start justify-between gap-4 px-5 pt-4">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-4">
+        <div className="min-w-0 flex-[1_1_16rem]">
           <select aria-label="Switch tender" value={tender.id} onChange={(e) => onSelect(e.target.value)}
-            className="mb-1 w-auto max-w-md cursor-pointer truncate rounded border-0 bg-slate-100 py-0.5 pl-2 pr-7 font-mono text-[11.5px] text-slate-600 hover:bg-slate-200 focus:ring-0">
+            className="mb-1 w-auto max-w-full cursor-pointer sm:max-w-md truncate rounded border-0 bg-slate-100 py-0.5 pl-2 pr-7 font-mono text-[11.5px] text-slate-600 hover:bg-slate-200 focus:ring-0">
             {tenders.map((t) => <option key={t.id} value={t.id}>{t.reference_number} · {t.title.slice(0, 80)}</option>)}
           </select>
-          <h1 className="truncate text-[20px] leading-7" title={tender.title}>{tender.title}</h1>
+          <h1 className="text-[20px] leading-7 max-sm:line-clamp-3 sm:truncate" title={tender.title}>{tender.title}</h1>
           <div className="truncate text-[13px] text-slate-500">{tender.buyer_name}</div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">

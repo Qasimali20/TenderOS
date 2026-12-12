@@ -92,9 +92,9 @@ export function Card({ title, action, children, className, flush }: {
   return (
     <section className={clsx("card", className)}>
       {(title || action) && (
-        <header className="flex min-h-[52px] items-center justify-between gap-3 border-b border-line px-5 py-2.5">
-          <h2 className="truncate">{title}</h2>
-          <div className="flex shrink-0 items-center gap-2">{action}</div>
+        <header className="flex min-h-[52px] flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-5 py-2.5">
+          <h2 className="min-w-0 truncate">{title}</h2>
+          <div className="flex max-w-full flex-wrap items-center gap-2 sm:shrink-0">{action}</div>
         </header>
       )}
       <div className={flush ? "" : "p-5"}>{children}</div>
@@ -151,11 +151,11 @@ export function Tabs<T extends string>({ tabs, value, onChange }: {
   tabs: { key: T; label: string; count?: number }[]; value: T; onChange: (key: T) => void;
 }) {
   return (
-    <div role="tablist" className="flex gap-1 border-b border-line">
+    <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]">
       {tabs.map((t) => (
         <button
           key={t.key} role="tab" type="button" aria-selected={value === t.key} onClick={() => onChange(t.key)}
-          className={clsx("-mb-px border-b-2 px-3 py-2.5 text-[13.5px] font-medium transition-colors",
+          className={clsx("-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 py-2.5 text-[13.5px] font-medium transition-colors",
             value === t.key ? "border-brand-500 text-brand-600" : "border-transparent text-ink-faint hover:text-ink")}
         >
           {t.label}
