@@ -68,6 +68,10 @@ export function SignIn() {
         <ErrorNote error={error} />
         <Button type="submit" variant="primary" loading={busy} className="h-10 w-full">Sign in</Button>
       </form>
+      <Link to="/?demo=1" className="mt-4 flex items-center justify-between rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-[13px] hover:border-brand-500">
+        <span><span className="font-semibold">Just looking?</span> <span className="text-ink-soft">Try the demo in a private workspace, no sign-up.</span></span>
+        <span className="font-semibold text-brand-600">Try the demo →</span>
+      </Link>
       <p className="mt-4 text-xs text-ink-faint">Forgotten your password? Ask your organisation's administrator to set a new one from Company &amp; Team.</p>
     </Shell>
   );

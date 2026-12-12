@@ -1,0 +1,115 @@
+import { useQuery } from "@tanstack/react-query";
+import { Check, ChevronDown, ChevronUp, Compass } from "lucide-react";
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+import { api } from "@/api/client";
+import { useAuth, type DemoPersona } from "@/app/session";
+
+export interface DemoState {
+  demo: boolean; workspace?: string; role?: string; tender_id?: string; tender_version?: number;
+  amendment_status?: string | null; evaluation_status?: string | null;
+}
+
+export const useDemoGuide = () =>
+  useQuery({ queryKey: ["demo-guide"], queryFn: () => api.get<DemoState>("/demo/guide"), refetchInterval: (q) => (q.state.data?.demo ? 8000 : false), staleTime: 4000 });
+
+const ROLES: { persona: DemoPersona; role: string; label: string }[] = [
+  { persona: "officer", role: "procurement_officer", label: "Officer" },
+  { persona: "supplier", role: "supplier_admin", label: "Supplier" },
+  { persona: "evaluator", role: "evaluator", label: "Evaluator" },
+];
+
+interface Step { title: string; detail: string; done: boolean; persona: DemoPersona; path: string; action: string }
+
+function steps(s: DemoState): Step[] {
+  const t = s.tender_id;
+  const amended = s.amendment_status === "approved";
+  const proposed = s.amendment_status === "uploaded" || s.amendment_status === "analyzed";
+  return [
+    { title: "Read the tender", detail: "Click a requirement: the source page opens with the sentence highlighted.",
+      done: false, persona: "officer", path: `/app/workbench/${t}`, action: "Open the Workbench" },
+    { title: "See a bidder's side", detail: "Compliance decided by rules, an evidence-only draft, and what the Red Team flagged.",
+      done: false, persona: "supplier", path: `/app/bid-studio/${t}`, action: "Open Bid Studio" },
+    { title: "Compare the bids", detail: "Three bidders, one frozen rubric: gates, marks and price corrections.",
+      done: false, persona: "evaluator", path: `/app/evaluation/${t}`, action: "Open the Evaluation Room" },
+    { title: amended ? "Amendment approved: version 2 is in force" : proposed ? "Approve the proposed change" : "Change the tender",
+      detail: amended ? "Version 1 is preserved. Only the affected checks were re-run."
+        : proposed ? "The agent proposed the change with its citation. Nothing changes until a person approves."
+        : "Load the sample amendment: the warranty rises from one year to three.",
+      done: amended, persona: "officer", path: `/app/workbench/${t}?tab=amendments`, action: amended ? "View the amendment" : proposed ? "Review and approve" : "Open Amendments" },
+    { title: "See what the change did", detail: amended ? "Each bidder sees the status before and after; the evaluation is marked stale."
+        : "After the amendment: before-and-after for the bidder, and a stale evaluation.",
+      done: false, persona: "supplier", path: `/app/bid-studio/${t}`, action: "Open Bid Studio" },
+  ];
+}
+
+/** A small, collapsible guide shown only inside a private demo workspace. */
+export function DemoGuide() {
+  const guide = useDemoGuide();
+  const { enterDemo } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [open, setOpen] = useState(() => sessionStorage.getItem("tenderos.demo-guide") !== "closed");
+  const [busy, setBusy] = useState(false);
+  const state = guide.data;
+  if (!state?.demo) return null;
+
+  const toggle = () => { sessionStorage.setItem("tenderos.demo-guide", open ? "closed" : "open"); setOpen(!open); };
+  const go = async (persona: DemoPersona, path: string) => {
+    const current = ROLES.find((r) => r.role === state.role)?.persona;
+    setBusy(true);
+    try {
+      if (current !== persona) await enterDemo(persona);
+      navigate(path);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const here = location.pathname + location.search;
+
+  return (
+    <aside aria-label="Demo guide" className="fixed bottom-5 right-5 z-40 w-[340px] overflow-hidden rounded-xl border border-line bg-white shadow-[0_18px_50px_-12px_rgba(12,31,77,.35)]">
+      <button type="button" onClick={toggle} className="flex w-full items-center justify-between gap-2 bg-brand-900 px-4 py-2.5 text-left text-white">
+        <span className="flex items-center gap-2 text-[13px] font-semibold"><Compass className="h-4 w-4" />Demo guide</span>
+        <span className="flex items-center gap-2 text-[11px] text-brand-100">private workspace {state.workspace}{open ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}</span>
+      </button>
+      {open && (
+        <div className="p-3">
+          <div className="mb-2 flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-faint">View as</span>
+            {ROLES.map((r) => (
+              <button key={r.persona} type="button" disabled={busy} onClick={() => go(r.persona, steps(state).find((x) => x.persona === r.persona)!.path)}
+                className={`rounded-md px-2 py-1 text-[12px] font-medium ring-1 ring-inset transition ${state.role === r.role ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-ink-soft ring-line hover:bg-slate-50"}`}>
+                {r.label}
+              </button>
+            ))}
+          </div>
+          <ol className="space-y-1">
+            {steps(state).map((step, index) => {
+              const current = here.startsWith(step.path.split("?")[0]) && ROLES.find((r) => r.role === state.role)?.persona === step.persona;
+              return (
+                <li key={step.title} className={`rounded-lg px-2.5 py-2 ${current ? "bg-brand-50" : ""}`}>
+                  <div className="flex items-start gap-2.5">
+                    <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${step.done ? "bg-emerald-600 text-white" : "bg-slate-100 text-ink-soft"}`}>
+                      {step.done ? <Check className="h-3 w-3" /> : index + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-semibold leading-5">{step.title}</div>
+                      <div className="text-[12px] leading-4 text-ink-soft">{step.detail}</div>
+                      {!current && (
+                        <button type="button" disabled={busy} onClick={() => go(step.persona, step.path)} className="mt-1 text-[12px] font-semibold text-brand-600 hover:underline disabled:opacity-50">
+                          {step.action} →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      )}
+    </aside>
+  );
+}

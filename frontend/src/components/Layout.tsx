@@ -9,6 +9,7 @@ import { Link, NavLink } from "react-router-dom";
 
 import { api } from "@/api/client";
 import { useSession } from "@/app/session";
+import { DemoGuide } from "@/components/DemoGuide";
 import { Brand } from "@/components/Brand";
 import { ROLE_LABEL } from "@/lib/format";
 import type { Health, OrgType } from "@/types";
@@ -155,6 +156,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto scroll-thin"><div className="mx-auto max-w-[1560px] px-8 py-7">{children}</div></main>
+        <DemoGuide />
       </div>
     </div>
   );

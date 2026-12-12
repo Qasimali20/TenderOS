@@ -1,10 +1,11 @@
 import clsx from "clsx";
-import { ArrowRight, Bot, Check, Cog, Lock, UserCheck } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { ArrowRight, Bot, Check, Cog, Lock, Play, UserCheck } from "lucide-react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "@/app/session";
 import { Brand } from "@/components/Brand";
+import { DemoLauncher, useDemoInfo } from "@/components/DemoLauncher";
 
 const BUTTON = "inline-flex h-11 items-center justify-center gap-2 rounded-lg px-5 text-[14px] font-semibold transition-colors";
 const GRID: CSSProperties = {
@@ -71,6 +72,13 @@ const ROLES: { icon: typeof Bot; name: string; line: string; tasks: string[]; co
 export default function Landing() {
   const { me } = useAuth();
   const primary = me ? { to: "/app", label: "Open your workspace" } : { to: "/register", label: "Get started" };
+  const demo = useDemoInfo();
+  const [launcher, setLauncher] = useState(() => new URLSearchParams(window.location.search).get("demo") === "1");
+  const tryDemo = demo.data?.available ? (
+    <button type="button" onClick={() => setLauncher(true)} className={`${BUTTON} bg-white text-brand-900 hover:bg-brand-50`}>
+      <Play className="h-4 w-4 fill-current" />Try the demo
+    </button>
+  ) : null;
   return (
     <div className="bg-white text-ink">
       <div className="relative overflow-hidden bg-brand-900">
@@ -100,9 +108,11 @@ export default function Landing() {
             Every tender requirement traced to its page, and checked against the documents you actually hold.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link to={primary.to} className={`${BUTTON} bg-white text-brand-900 hover:bg-brand-50`}>{primary.label}<ArrowRight className="h-4 w-4" /></Link>
-            <a href="#how" className={`${BUTTON} text-white ring-1 ring-inset ring-white/25 hover:bg-white/10`}>See how it works</a>
+            {tryDemo ?? <Link to={primary.to} className={`${BUTTON} bg-white text-brand-900 hover:bg-brand-50`}>{primary.label}<ArrowRight className="h-4 w-4" /></Link>}
+            {tryDemo && <Link to={primary.to} className={`${BUTTON} text-white ring-1 ring-inset ring-white/25 hover:bg-white/10`}>{primary.label}<ArrowRight className="h-4 w-4" /></Link>}
+            <a href="#how" className={`${BUTTON} text-white ${tryDemo ? "hover:bg-white/10" : "ring-1 ring-inset ring-white/25 hover:bg-white/10"}`}>See how it works</a>
           </div>
+          {tryDemo && <p className="mt-3 text-[13px] text-brand-100/70">No sign-up. You get a private copy of a sample tender built from a real public bidding document.</p>}
           <figure className="relative mx-auto mt-14 max-w-5xl">
             <div className="overflow-hidden rounded-t-xl border border-b-0 border-white/15 bg-white/5 p-2 pb-0 shadow-[0_-20px_80px_-20px_rgba(36,86,200,.6)]">
               <img src="/landing/workbench.png" alt="The Tender Workbench: a page of a public bidding document beside the requirements extracted from it" className="block w-full rounded-t-lg" />
@@ -216,6 +226,7 @@ export default function Landing() {
           <p>Decision support for procurement. It does not submit bids, award contracts or give legal advice.</p>
         </div>
       </footer>
+          {launcher && <DemoLauncher onClose={() => setLauncher(false)} />}
     </div>
   );
 }

@@ -82,33 +82,34 @@ React + TypeScript UI ── /api ──> FastAPI
 
 ## How to try it
 
-Open https://tender-os-henna.vercel.app/ and choose **Sign in**. A labelled sample scenario is loaded: one sample
-authority, a tender built from the real PPRA bidding document P198009, and three sample bidders. Every sample
-record has "(sample)" in its name. All sample accounts use the password `sample-tenderos-2026`.
+Open https://tender-os-henna.vercel.app/ and press **Try the demo**. No sign-up and no password.
 
-| Sign in as | Email | What to look at |
+You get a **private copy** of a sample scenario: one procuring authority, a tender built from the real PPRA
+bidding document P198009 (91 pages), and three sample bidders whose bids have been opened and evaluated.
+Nothing you do affects any other visitor, so approve, amend and re-evaluate freely. Sample organisations carry
+"(sample)" in their names; the bidding document is real and public.
+
+Pick a role to start (you can switch at any time from the **Demo guide** in the bottom-right corner):
+
+| Role | Where you land | What to look at |
 |---|---|---|
-| Procurement officer | `officer@sample-authority.test` | Tender Workbench: requirements with page citations, the rubric, the Amendments tab and version history |
-| Evaluator | `evaluator@sample-authority.test` | Evaluation Room: eligibility gates, criterion scores, price corrections, integrity findings |
-| Approver | `approver@sample-authority.test` | Evaluation Room and Audit: the human approval gates |
-| Supplier (strong experience, one expired certificate) | `admin@margalla-sample.test` | Bid Studio: compliance matrix, draft bid, findings, before/after the amendment |
-| Supplier (strong certificates, few references) | `admin@indus-sample.test` | Bid Studio |
-| Supplier (strong finances, incomplete evidence) | `admin@chenab-sample.test` | Bid Studio |
+| Procurement officer | Tender Workbench | Click a requirement: its source page opens with the sentence highlighted. Then the Amendments tab |
+| Bid evaluator | Evaluation Room | Eligibility gates, marks per criterion with the fact and band behind each, price corrections, integrity findings |
+| Supplier (bidder) | Bid Studio | Compliance matrix decided by rules, the evidence-only draft, Red Team findings |
 
-A five-minute path:
+The five-minute path, which the Demo guide walks through:
 
-1. Sign in as the procurement officer and open the tender in the Workbench. Click a requirement to jump to its
-   source page.
-2. Open the Amendments tab. The tender is at version 2: a warranty change from one to three years has been
-   approved and propagated, and version 1 is still there in the history.
-3. Sign in as the Margalla supplier and open Bid Studio to see that supplier's own before-and-after statuses.
-   Sign in as another supplier to confirm that nothing of Margalla's is visible.
-4. Sign in as the evaluator and open the Evaluation Room: the evaluation is marked stale by the amendment.
-5. Open Agent Control to replay any workflow run, and Audit for the record of who approved what.
+1. **Read the tender** as the officer. Every requirement is cited to its page.
+2. **See a bidder's side**: switch to Supplier and open Bid Studio.
+3. **Compare the bids**: switch to Evaluator and open the Evaluation Room.
+4. **Change the tender**: as the officer, open Amendments and press **Load the sample amendment**. Agents analyse
+   it live (about half a minute) and propose the exact change with its citation. Approve it: version 2 is
+   created, version 1 is preserved, and only the affected checks are re-run.
+5. **See what the change did**: the supplier sees each status before and after; the evaluation is marked stale.
 
-Notes for judges: you can also register your own organisation from the landing page. Inference runs live on
-self-hosted open models, so a new workflow takes one to two minutes. File uploads through the public site are
-limited to about 4.5 MB.
+Notes for judges: inference runs live on self-hosted open models, so a workflow takes from half a minute to
+two minutes. You can also register your own organisation from the landing page. Other agents can connect to
+the MCP server at `https://tender-os-henna.vercel.app/api/mcp` without signing in.
 
 ## Video (4 minutes)
 

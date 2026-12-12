@@ -140,6 +140,20 @@ tenant isolation, bid opening, amendment versioning and impact, and prompt-injec
 
 The full product brief is in `docs/PRODUCT_SPEC.md`.
 
+## One-click demo
+
+When the sample scenario is loaded and evaluated, the landing page shows **Try the demo**. Pressing it gives the
+visitor a private copy of the scenario and signs them in as the role they pick; a small guide in the corner
+walks through the five steps and switches role in the same copy.
+
+- **Isolated.** A copy is made by duplicating the sample scenario's rows under fresh identifiers
+  (`backend/app/services/demo_service.py`). No model is called to make it, and one visitor's copy is invisible
+  to every other organisation. Copies are removed after 36 hours, and at most 80 are kept.
+- **The template stays pristine.** Set `DEMO_LOCK_TEMPLATE=true` on a public deployment: password sign-in to the
+  shared sample accounts is refused, so the only way in is a private copy.
+- **Prepare the template** with `load_sample_scenario.py setup` and then `evaluate` (see "Sample scenario").
+  Leave it un-amended, so each visitor can issue the amendment themselves with **Load the sample amendment**.
+
 ## For other AI agents: the MCP server
 
 TENDEROS is also a tool other agents can call. `POST /api/mcp` is a Model Context Protocol server (Streamable

@@ -8,6 +8,7 @@ import { api } from "@/api/client";
 import { useSession } from "@/app/session";
 import { EvidenceRefs } from "@/components/PageViewer";
 import { Badge, Banner, Button, Card, Empty, ErrorNote, KeyValues, Spinner, Stat, StatusBadge } from "@/components/ui";
+import { useDemoGuide } from "@/components/DemoGuide";
 import { WorkflowLive } from "@/components/WorkflowLive";
 import { dateTime } from "@/lib/format";
 import type { Amendment, AuditEvent, Change, TenderDetail, Transition, WorkflowRun } from "@/types";
@@ -206,6 +207,9 @@ export function AmendmentPanel({ tender }: { tender: TenderDetail }) {
     onSuccess: onStarted,
   });
 
+  const demo = useDemoGuide();
+  const sample = useMutation({ mutationFn: () => api.post<Started>("/demo/sample-amendment"), onSuccess: (a) => { onStarted(a); queryClient.invalidateQueries({ queryKey: ["demo-guide"] }); } });
+
   const rows = amendments.data ?? [];
   const selected = rows.find((a) => a.id === selectedId) ?? rows.at(-1);
   const canManage = tender.is_owner && can("amendment:manage");
@@ -224,12 +228,18 @@ export function AmendmentPanel({ tender }: { tender: TenderDetail }) {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="primary" icon={<Upload className="h-4 w-4" />} disabled={!amendable} loading={upload.isPending} onClick={() => fileInput.current?.click()}>Upload amendment</Button>
+              {demo.data?.demo && demo.data.tender_id === tender.id && !demo.data.amendment_status && (
+                <Button variant="primary" icon={<FileDiff className="h-4 w-4" />} disabled={!amendable} loading={sample.isPending} onClick={() => sample.mutate()}>Load the sample amendment</Button>
+              )}
+              <Button variant={demo.data?.demo && !demo.data.amendment_status ? "secondary" : "primary"} icon={<Upload className="h-4 w-4" />} disabled={!amendable} loading={upload.isPending} onClick={() => fileInput.current?.click()}>Upload amendment</Button>
               <input ref={fileInput} type="file" hidden accept=".pdf,.docx" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
             </div>
           </div>
           {!amendable && <p className="mt-2 text-xs text-ink-faint">Amendments apply to a published tender. Edit the draft directly until then.</p>}
-          <div className="mt-2"><ErrorNote error={upload.error} /></div>
+          {demo.data?.demo && demo.data.tender_id === tender.id && !demo.data.amendment_status && (
+            <p className="mt-2 text-xs text-ink-faint">The sample amendment raises the warranty from one year to three. It runs the same live analysis as an uploaded file, and nothing changes until you approve it.</p>
+          )}
+          <div className="mt-2"><ErrorNote error={upload.error ?? sample.error} /></div>
         </Card>
       )}
       {amendments.isLoading ? <Spinner /> : !selected ? (

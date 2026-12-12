@@ -15,8 +15,13 @@ interface Auth {
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   register: (body: Registration) => Promise<void>;
+  /** Enter a private copy of the sample scenario in a role; resolves to the page to open. */
+  enterDemo: (persona: DemoPersona) => Promise<string>;
   signOut: () => void;
 }
+
+export type DemoPersona = "officer" | "evaluator" | "approver" | "supplier" | "supplier_b" | "supplier_c";
+const DEMO_WORKSPACE = "tenderos.demo-workspace";
 
 export interface Session {
   me: Me;
@@ -77,6 +82,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     loading: !!token && me.isLoading,
     signIn: async (email, password) => accept(await api.post("/auth/login", { email, password })),
     register: async (body) => accept(await api.post("/auth/register", body)),
+    enterDemo: async (persona) => {
+      // Returning visitors keep the same private copy, so switching role shows the same scenario from the other side.
+      const workspace = localStorage.getItem(DEMO_WORKSPACE);
+      const result = await api.post<{ token: string; user: Me; workspace: string; landing: string }>(
+        "/demo/sign-in", workspace ? { persona, workspace } : { persona });
+      localStorage.setItem(DEMO_WORKSPACE, result.workspace);
+      accept(result);
+      return result.landing;
+    },
     signOut,
   }), [token, me.data, me.isLoading, accept, signOut]);
 
