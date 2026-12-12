@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import read_upload
+from app.config import get_settings
 from app.core import audit
 from app.core.auth import Principal, current_principal, issue_token, principal_for_user
 from app.core.passwords import hash_password, verify_password
@@ -98,6 +99,10 @@ def login(body: Login, request: Request, db: Session = Depends(get_db)) -> dict:
     valid = verify_password(body.password, user.password_hash if user else None)
     if not valid or user is None or user.status != "active" or org.status != "active":
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Email address or password is incorrect")
+    if get_settings().demo_lock_template and org.name.endswith("(sample)"):
+        # The shared sample scenario is the template every demo copy is made from; nobody edits it directly.
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Sample accounts are opened with the Try the demo button, "
+                            "which gives you a private copy of the scenario.")
     user.last_login_at = utcnow()
     principal = principal_for_user(user, org)
     audit.record(db, principal, "USER_SIGNED_IN", "user", user.id)

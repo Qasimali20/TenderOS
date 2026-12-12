@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     wellknown_base_url: str = Field(default="https://wellknown.network", description="Agent and tool index; empty disables it")
     wellknown_api_key: str = Field(default="", description="Optional key that raises the index's rate limit")
     wellknown_handle: str = Field(default="", description="This deployment's own record in the index, if announced")
+    demo_lock_template: bool = Field(
+        default=False, description="Refuse password sign-in to the sample template; visitors use private demo copies")
     proxy_shared_secret: str = Field(
         default="", description="When set, every request must carry it in X-Proxy-Secret (public demo instance)")
 

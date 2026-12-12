@@ -20,6 +20,7 @@ from app.api import (
     analytics,
     audit,
     auth,
+    demo,
     discovery,
     documents,
     evaluations,
@@ -123,7 +124,7 @@ async def model_unavailable(_: Request, exc: ModelUnavailable) -> JSONResponse:
 
 
 for module in (system, auth, analytics, tenders, documents, discovery, suppliers, evaluations, amendments, workflows, audit,
-               mcp):
+               mcp, demo):
     app.include_router(module.router, prefix="/api")
 
 # Built frontend (production / Docker). In development Vite serves the UI and proxies /api here.
