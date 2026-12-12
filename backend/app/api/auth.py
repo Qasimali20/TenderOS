@@ -13,6 +13,7 @@ from app.api.deps import read_upload
 from app.config import get_settings
 from app.core import audit
 from app.core.auth import Principal, current_principal, issue_token, principal_for_user
+from app.core.tenant_scope import demo_workspace
 from app.core.passwords import hash_password, verify_password
 from app.core.permissions import ASSIGNABLE_ROLES, ROLE_PERMISSIONS, Perm, require
 from app.db.base import utcnow
@@ -67,6 +68,11 @@ def register(body: Register, request: Request, db: Session = Depends(get_db)) ->
     """Create an organisation and its first user. The first user administers the organisation's team."""
     _throttle(request)
     email, org_name = body.email.lower(), " ".join(body.organization_name.split())
+    # Sample organisations and visitors' demo workspaces are recognised by these markers, and demo workspaces
+    # are deleted on a timer. A registered organisation must never be mistaken for one.
+    if "(sample" in org_name.lower() or email.endswith(("-sample.test", "@sample-authority.test")):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            "That name or email address is reserved for the sample scenario. Please choose another.")
     if _email_taken(db, email):
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email address already exists")
     if db.scalar(select(Organization.id).where(func.lower(Organization.name) == org_name.lower())):
@@ -222,7 +228,12 @@ def add_member(body: TeamMemberCreate, principal: Principal = Depends(require(Pe
     """Add a colleague with an initial password, which they change after their first sign-in."""
     if Role(body.role) not in ASSIGNABLE_ROLES.get(principal.organization_type, ()):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "This role does not exist in your type of organisation")
+    if demo_workspace(principal.organization_name):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Team accounts cannot be created inside a demo workspace. "
+                            "Register your organisation to add colleagues.")
     email = body.email.lower()
+    if email.endswith(("-sample.test", "@sample-authority.test")):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "That email address is reserved for the sample scenario.")
     if _email_taken(db, email):
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email address already exists")
     user = User(organization_id=principal.organization_id, role=body.role, email=email, name=body.name.strip(),

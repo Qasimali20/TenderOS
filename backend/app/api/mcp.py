@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.core.tenant_scope import PUBLIC_TENDER_STATES
+from app.core.tenant_scope import published_tenders
 from app.db.base import utcnow
 from app.db.models import Amendment, SupplierEvidence, SupplierProfile, Tender, TenderVersion
 from app.db.session import get_db
@@ -84,7 +84,7 @@ class CheckReadiness(TenderRef):
 
 # --------------------------------------------------------------------------- tool implementations
 def _tender(db: Session, ref: str) -> Tender:
-    tender = db.scalars(select(Tender).where(Tender.status.in_(PUBLIC_TENDER_STATES),
+    tender = db.scalars(select(Tender).where(published_tenders(),
                                              or_(Tender.id == ref, Tender.reference_number == ref))).first()
     if tender is None:
         raise LookupError(f"No published tender matches '{ref}'. Use search_tenders to find one.")
@@ -108,7 +108,7 @@ def _analysed_ids(db: Session, tender_ids: list[str]) -> set[str]:
 
 
 def search_tenders(db: Session, a: SearchTenders) -> dict[str, Any]:
-    stmt = select(Tender).where(Tender.status.in_(PUBLIC_TENDER_STATES))
+    stmt = select(Tender).where(published_tenders())
     if a.query:
         like = f"%{a.query.strip()}%"
         stmt = stmt.where(or_(Tender.title.ilike(like), Tender.buyer_name.ilike(like),

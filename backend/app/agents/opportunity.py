@@ -8,8 +8,8 @@ from sqlalchemy import select, update
 
 from app.agents.runtime import agent_task
 from app.agents.state import WorkflowState, merge_summary
-from app.core.tenant_scope import PUBLIC_TENDER_STATES
-from app.db.models import OpportunityMatch, SupplierProfile, Tender
+from app.core.tenant_scope import published_tenders
+from app.db.models import OpportunityMatch, Organization, SupplierProfile, Tender
 from app.db.session import session_scope
 from app.llm import prompts
 from app.llm.client import ModelUnavailable, get_llm
@@ -43,7 +43,8 @@ def match_opportunities(state: WorkflowState) -> dict:
         if profile is None:
             raise RuntimeError("Create the supplier profile before matching opportunities")
         ids = state.get("params", {}).get("tender_ids")
-        stmt = select(Tender).where(Tender.status.in_(PUBLIC_TENDER_STATES))
+        organisation = db.get(Organization, supplier_id)
+        stmt = select(Tender).where(published_tenders(organisation.name if organisation else None))
         tenders = list(db.scalars(stmt.where(Tender.id.in_(ids)) if ids else stmt))
         profile_text = (f"{profile.legal_name}. {profile.summary} Categories: {', '.join(profile.categories)}. "
                         f"Capabilities: {', '.join(profile.capabilities)}. Locations: {', '.join(profile.locations)}.")

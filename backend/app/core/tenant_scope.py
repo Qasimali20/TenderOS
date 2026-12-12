@@ -8,15 +8,17 @@ Rules enforced (spec section 2.4):
 """
 from __future__ import annotations
 
+import re
+
 from fastapi import HTTPException, status
-from sqlalchemy import or_, select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
 from app.core import audit
 from app.core.auth import Principal
 from app.db.enums import BidStatus, TenderStatus
-from app.db.models import Bid, BidDocument, Document, Tender, WorkflowRun
+from app.db.models import Bid, BidDocument, Document, Organization, Tender, WorkflowRun
 
 PUBLIC_TENDER_STATES = (
     TenderStatus.PUBLISHED, TenderStatus.BIDS_OPENED, TenderStatus.EVALUATED, TenderStatus.CLOSED
@@ -29,13 +31,39 @@ def _not_found(what: str) -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, f"{what} not found")
 
 
+_DEMO_COPY = re.compile(r"\(sample · ([A-Z0-9]{5})\)$")
+SAMPLE_TEMPLATE_NAME, DEMO_COPY_NAME = "%(sample)", "%(sample · %)"
+
+
+def demo_workspace(organization_name: str | None) -> str | None:
+    """The code of the private demo copy an organisation belongs to, if it is one."""
+    match = _DEMO_COPY.search(organization_name or "")
+    return match.group(1) if match else None
+
+
+def published_tenders(organization_name: str | None = None) -> ColumnElement[bool]:
+    """Published tenders as one organisation may see them (None: the public, with no account).
+
+    Every visitor's demo workspace holds its own copy of the sample tender. Those copies are private: a copy's
+    tender is visible only inside that workspace, never to the public, to registered organisations or to another
+    visitor. A demo workspace in turn sees its own copy and not the sample template it was made from."""
+    copies = select(Organization.id).where(Organization.name.like(DEMO_COPY_NAME))
+    public = or_(Tender.authority_id.is_(None), Tender.authority_id.not_in(copies))
+    code = demo_workspace(organization_name)
+    if code:
+        own = select(Organization.id).where(Organization.name.like(f"%(sample · {code})"))
+        template = select(Organization.id).where(Organization.name.like(SAMPLE_TEMPLATE_NAME))
+        public = or_(Tender.authority_id.in_(own), and_(public, or_(Tender.authority_id.is_(None), Tender.authority_id.not_in(template))))
+    return and_(Tender.status.in_(PUBLIC_TENDER_STATES), public)
+
+
 def tender_query(principal: Principal) -> Select[tuple[Tender]]:
     stmt = select(Tender)
     if principal.is_platform_admin:
         return stmt
     if principal.is_authority:
         return stmt.where(Tender.authority_id == principal.organization_id)
-    return stmt.where(Tender.status.in_(PUBLIC_TENDER_STATES))
+    return stmt.where(published_tenders(principal.organization_name))
 
 
 def get_tender(db: Session, principal: Principal, tender_id: str, *, manage: bool = False) -> Tender:

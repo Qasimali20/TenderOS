@@ -22,7 +22,9 @@ from app.services import amendment_service, demo_service, document_service
 
 router = APIRouter(prefix="/demo", tags=["demo"])
 _COPIES_PER_HOUR = 6
+_ENTRIES_PER_MINUTE = 30
 _made: dict[str, deque[float]] = defaultdict(deque)
+_entries: dict[str, deque[float]] = defaultdict(deque)
 _lock = threading.Lock()
 _copy_lock = threading.Lock()
 
@@ -51,10 +53,24 @@ def _allow_copy(request: Request) -> None:
         window.append(now)
 
 
+def _allow_entry(request: Request) -> None:
+    """A workspace code is the only thing between one visitor's copy and another's, so guessing is rate-limited."""
+    key, now = (request.client.host if request.client else "unknown"), time.monotonic()
+    with _lock:
+        window = _entries[key]
+        while window and now - window[0] > 60:
+            window.popleft()
+        if len(window) >= _ENTRIES_PER_MINUTE:
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many requests. Try again in a minute.",
+                                headers={"Retry-After": "60"})
+        window.append(now)
+
+
 @router.post("/sign-in")
 def sign_in(body: DemoSignIn, request: Request, db: Session = Depends(get_db)) -> dict:
     """Enter a private copy of the sample scenario in the chosen role. A new copy is made on first use; passing
     `workspace` returns to the same copy in another role."""
+    _allow_entry(request)
     if not demo_service.template_ready(db):
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The sample scenario is not loaded on this deployment")
     email = (demo_service.PERSONAS.get(body.persona) or (demo_service.EXTRA_SIGN_INS[body.persona],))[0]

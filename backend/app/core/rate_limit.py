@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.core.auth import Principal, current_principal
+from app.core.tenant_scope import demo_workspace
 from app.db.base import utcnow
 from app.db.models import WorkflowRun
 from app.db.session import get_db
@@ -36,14 +37,16 @@ def expensive(principal: Principal = Depends(current_principal), db: Session = D
         window.append(now)
     # Anyone can register, and every workflow spends GPU time. Until an organisation is verified it gets a
     # daily allowance, so creating accounts is not a way to occupy the models.
-    if not principal.organization_verified and not principal.is_platform_admin:
+    # A visitor's demo workspace is anonymous, so it gets the same allowance.
+    if (not principal.organization_verified or demo_workspace(principal.organization_name)) and not principal.is_platform_admin:
         used = db.scalar(select(func.count()).select_from(WorkflowRun).where(
             WorkflowRun.organization_id == principal.organization_id,
             WorkflowRun.started_at >= utcnow() - timedelta(hours=24))) or 0
         if used >= settings.unverified_daily_workflows:
             raise HTTPException(
                 status.HTTP_429_TOO_MANY_REQUESTS,
-                f"Unverified organisations can run {settings.unverified_daily_workflows} agent workflows a day. "
-                "Submit your registration details under Company & Team to lift the limit.",
+                f"This workspace can run {settings.unverified_daily_workflows} agent workflows a day. "
+                + ("Start a fresh demo workspace to continue." if demo_workspace(principal.organization_name)
+                   else "Submit your registration details under Company & Team to lift the limit."),
                 headers={"Retry-After": "3600"})
     return principal

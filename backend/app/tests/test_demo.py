@@ -103,3 +103,59 @@ def test_demo_is_unavailable_without_a_template_and_template_can_be_locked(clien
     monkeypatch.setattr(auth.get_settings(), "demo_lock_template", True)
     locked = client.post("/api/auth/login", json=body)
     assert locked.status_code == 403 and "Try the demo" in locked.json()["detail"]
+
+
+def test_a_demo_copy_is_invisible_outside_its_own_workspace(client, world, supports):
+    """Every copy publishes its own sample tender. It must not reach other visitors, registered organisations,
+    the public tool server, or be confused with a registered organisation."""
+    _template(world, supports)
+    world.supplier_b.name = "Beta Traders"  # a registered supplier, not part of the sample scenario
+    world.db.commit()
+    registered = world.headers(world.admin_b)
+    first = client.post("/api/demo/sign-in", json={"persona": "supplier"}).json()
+    second = client.post("/api/demo/sign-in", json={"persona": "supplier"}).json()
+    a, b = ({"Authorization": f"Bearer {r['token']}"} for r in (first, second))
+    tender_a, tender_b = first["landing"].rsplit("/", 1)[1], second["landing"].rsplit("/", 1)[1]
+
+    def sample_ids(headers):
+        rows = client.get("/api/tenders", headers=headers).json()
+        return {t["id"] for t in (rows if isinstance(rows, list) else rows["items"]) if t["reference_number"] == demo_service.TENDER_REF}
+
+    # A visitor's supplier sees its own copy only: not the template, not another visitor's copy.
+    assert sample_ids(a) == {tender_a} and sample_ids(b) == {tender_b}
+    for path in ("", "/requirements", "/amendments"):
+        assert client.get(f"/api/tenders/{tender_b}{path}", headers=a).status_code == 404
+    assert client.get(f"/api/tenders/{world.tender.id}", headers=a).status_code == 404
+    # A registered supplier sees the public sample template, never a visitor's copy.
+    assert sample_ids(registered) == {world.tender.id}
+    assert client.get(f"/api/tenders/{tender_a}", headers=registered).status_code == 404
+    # The public tool server resolves the sample reference to the template, and no copy by its identifier.
+    call = lambda ref: client.post("/api/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {  # noqa: E731
+        "name": "get_tender", "arguments": {"tender_id": ref}}}).text
+    assert world.tender.id in call(demo_service.TENDER_REF) and tender_a not in call(demo_service.TENDER_REF)
+    assert "No published tender" in call(tender_a)
+
+    # Nobody can register as, or into, the sample scenario.
+    reserved = {"organization_type": "supplier", "name": "Mallory", "password": "a-long-enough-password-1"}
+    assert client.post("/api/auth/register", json=reserved | {"organization_name": f"Evil (sample · {first['workspace']})",
+                                                              "email": "mallory@example.org"}).status_code == 422
+    assert client.post("/api/auth/register", json=reserved | {"organization_name": "Honest Ltd",
+                                                              "email": f"admin+{first['workspace'].lower()}@margalla-sample.test"}).status_code == 422
+
+    # A demo workspace is anonymous, so its agent runs are capped like an unverified organisation's.
+    from app.core import rate_limit
+    from app.core.auth import principal_for_user
+    from app.db.models import WorkflowRun
+    from fastapi import HTTPException
+    import pytest
+    user, org = demo_service.user_for(world.db, first["workspace"], "admin@margalla-sample.test")
+    principal = principal_for_user(user, org)
+    assert principal.organization_verified
+    cap = rate_limit.get_settings().unverified_daily_workflows
+    world.db.add_all([WorkflowRun(organization_id=org.id, workflow_type="bid_preparation", status="completed", title="run",
+                                  object_type="bid", object_id="BID-x", started_by=user.id) for _ in range(cap)])
+    world.db.commit()
+    rate_limit._hits.clear()
+    with pytest.raises(HTTPException) as refused:
+        rate_limit.expensive(principal, world.db)
+    assert refused.value.status_code == 429 and "fresh demo workspace" in refused.value.detail
