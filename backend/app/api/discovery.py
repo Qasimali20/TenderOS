@@ -85,3 +85,17 @@ def match_one(tender_id: str, principal: Principal = Depends(require(Perm.SUPPLI
               _: Principal = Depends(expensive), db: Session = Depends(get_db)) -> dict:
     tenant_scope.get_tender(db, principal, tender_id)
     return _match(db, principal, [tender_id])
+
+
+@router.get("/external-sources")
+def external_sources(q: str = "", live_only: bool = True,
+                     principal: Principal = Depends(require(Perm.TENDER_READ))) -> dict:
+    """Other live tender-data tools, found through the Wellknown index, for places TENDEROS has no connector
+    for. Declared and observed facts are kept apart; nothing is connected automatically."""
+    from app.services import wellknown_service
+
+    try:
+        return wellknown_service.tender_sources(q[:120], live_only=live_only) | {
+            "own_record": wellknown_service.own_record(), "available": True}
+    except wellknown_service.WellknownUnavailable as exc:
+        return {"available": False, "detail": str(exc), "sources": [], "own_record": None}

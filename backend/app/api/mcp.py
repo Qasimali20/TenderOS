@@ -25,7 +25,7 @@ from app.db.base import utcnow
 from app.db.models import Amendment, SupplierEvidence, SupplierProfile, Tender, TenderVersion
 from app.db.session import get_db
 from app.schemas import out
-from app.services import compliance_service, tender_service
+from app.services import compliance_service, tender_service, wellknown_service
 
 router = APIRouter(tags=["mcp"])
 SERVER = {"name": "tenderos", "title": "TENDEROS public procurement data", "version": "0.1.0"}
@@ -70,6 +70,11 @@ class DeclaredEvidence(BaseModel):
     standard: str | None = Field(default=None, max_length=60, description="e.g. ISO 9001:2015")
     amount: float | None = Field(default=None, ge=0, description="Amount of a bid security instrument")
     item: str | None = Field(default=None, max_length=200, description="For datasheets: the tender item it covers")
+
+
+class FindSources(BaseModel):
+    query: str = Field(default="", max_length=120, description="Country, region or sector, e.g. 'United Kingdom' or 'construction'")
+    live_only: bool = Field(default=True, description="Only tools the index saw responding in the last 24 hours")
 
 
 class CheckReadiness(TenderRef):
@@ -224,6 +229,14 @@ def check_bid_readiness(db: Session, a: CheckReadiness) -> dict[str, Any]:
                       "not an eligibility decision: that is made by the procuring authority."}
 
 
+def find_external_tender_sources(db: Session, a: FindSources) -> dict[str, Any]:
+    """Federation through the Wellknown index: other live tools that serve tender data TENDEROS does not hold."""
+    try:
+        return wellknown_service.tender_sources(a.query, live_only=a.live_only)
+    except wellknown_service.WellknownUnavailable as exc:
+        raise LookupError(str(exc)) from exc
+
+
 TOOLS: dict[str, tuple[type[BaseModel], Any, str, str]] = {
     "search_tenders": (SearchTenders, search_tenders, "Search public tenders",
                        "Search live public tender notices (PPRA Pakistan, World Bank, TED EU) by keyword, source and deadline."),
@@ -236,6 +249,11 @@ TOOLS: dict[str, tuple[type[BaseModel], Any, str, str]] = {
                               "The published technical evaluation criteria, marks and scoring bands of a tender."),
     "list_amendments": (TenderRef, list_amendments, "List amendments",
                         "Approved amendments (corrigenda) to a tender: what changed, before and after, and the new deadline."),
+    "find_external_tender_sources": (
+        FindSources, find_external_tender_sources, "Find other live tender-data tools",
+        "TENDEROS covers PPRA (Pakistan), the World Bank and TED (EU). For other places, this asks the Wellknown index "
+        "for other MCP servers that serve public procurement data, and returns each with what its publisher declares "
+        "kept apart from what the index observed (live status, last response, verified publisher). Third-party data."),
     "check_bid_readiness": (CheckReadiness, check_bid_readiness, "Screen a bid against mandatory requirements",
                             "Given the facts stated on a company's documents (type, expiry date, issued-to name, warranty "
                             "years, ...), apply the tender's mandatory rules and report what is missing, expired, issued to "
@@ -245,7 +263,8 @@ TOOLS: dict[str, tuple[type[BaseModel], Any, str, str]] = {
 
 def _tool_list() -> list[dict[str, Any]]:
     return [{"name": name, "title": title, "description": description, "inputSchema": model.model_json_schema(),
-             "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}}
+             "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True,
+                             "openWorldHint": name == "find_external_tender_sources"}}
             for name, (model, _, title, description) in TOOLS.items()]
 
 

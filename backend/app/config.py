@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     expensive_calls_per_minute: int = Field(default=20, description="Per-user limit on workflow launches")
     unverified_daily_workflows: int = Field(
         default=25, description="Agent workflow runs per day for an organisation that is not yet verified")
+    wellknown_base_url: str = Field(default="https://wellknown.network", description="Agent and tool index; empty disables it")
+    wellknown_api_key: str = Field(default="", description="Optional key that raises the index's rate limit")
+    wellknown_handle: str = Field(default="", description="This deployment's own record in the index, if announced")
     proxy_shared_secret: str = Field(
         default="", description="When set, every request must carry it in X-Proxy-Secret (public demo instance)")
 
