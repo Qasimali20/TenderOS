@@ -108,7 +108,9 @@ uv run python ../scripts/load_sample_scenario.py remove                        #
 Sample sign-ins use the password `sample-tenderos-2026`: `officer@`, `evaluator@` and
 `approver@sample-authority.test`, and `admin@margalla-sample.test`, `admin@indus-sample.test`,
 `admin@chenab-sample.test`. Upload `docs/sample/corrigendum-1-sample.pdf` in the Workbench's Amendments tab
-to watch a warranty change from one to three years propagate.
+to watch a warranty change from one to three years propagate. Two of the three sample bidders warrant one year
+and one warrants three, so after the amendment a re-run of the evaluation changes the outcome: the bid with
+full marks and the lowest price no longer passes the mandatory gate.
 
 ## Trust boundaries
 

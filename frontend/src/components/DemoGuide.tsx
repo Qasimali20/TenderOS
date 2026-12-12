@@ -9,6 +9,7 @@ import { useAuth, type DemoPersona } from "@/app/session";
 export interface DemoState {
   demo: boolean; workspace?: string; role?: string; tender_id?: string; tender_version?: number;
   amendment_status?: string | null; evaluation_status?: string | null;
+  evaluation_version?: number | null;
 }
 
 export const useDemoGuide = () =>
@@ -41,6 +42,8 @@ function steps(s: DemoState): Step[] {
     { title: "See what the change did", detail: amended ? "Each bidder sees the status before and after; the evaluation is marked stale."
         : "After the amendment: before-and-after for the bidder, and a stale evaluation.",
       done: false, persona: "supplier", path: `/app/bid-studio/${t}`, action: "Bid Studio" },
+    ...(amended ? [{ title: "Run the evaluation again", detail: "On version 2, code re-computes every gate: a bid that led on version 1 can now fail. Takes about two minutes.",
+      done: s.evaluation_version != null && s.evaluation_version === s.tender_version, persona: "evaluator" as const, path: `/app/evaluation/${t}`, action: "Evaluation Room" }] : []),
   ];
 }
 
@@ -76,7 +79,7 @@ export function DemoGuide() {
     return step.persona === persona && location.pathname.startsWith(path) && (query === "tab=amendments") === (onAmendments && path.includes("/workbench/"));
   });
   const amended = state.amendment_status === "approved";
-  const currentIndex = amended && matches[4] ? 4 : matches.indexOf(true);
+  const currentIndex = amended && matches[5] ? 5 : amended && matches[4] ? 4 : matches.indexOf(true);
 
   return (
     <aside aria-label="Demo guide" className="fixed bottom-5 right-5 z-40 w-[330px] overflow-hidden rounded-xl border border-line bg-white shadow-[0_18px_50px_-12px_rgba(12,31,77,.35)]">

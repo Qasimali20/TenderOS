@@ -66,7 +66,7 @@ def test_each_visitor_gets_an_isolated_copy_and_the_template_is_untouched(client
     guide = client.get("/api/demo/guide", headers=a).json()
     assert guide == {"demo": True, "workspace": first["workspace"], "role": "procurement_officer", "tender_id": tender_a,
                      "tender_version": 1, "tender_status": "bids_opened", "amendment_id": None, "amendment_status": None,
-                     "evaluation_status": "in_review"}
+                     "evaluation_status": "in_review", "evaluation_version": 1}
     assert client.get("/api/demo/guide", headers=world.headers(world.outsider)).json() == {"demo": False}
 
     # Returning to the same copy in another role reuses it; copies cannot be entered with a password.

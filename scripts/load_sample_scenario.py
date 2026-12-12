@@ -81,10 +81,13 @@ def offer_text(spec: str, authorised: bool) -> str:
 
 
 def suppliers(items: list) -> list[dict]:
-    """Three sample bidders. A is complete; B holds an expired quality certificate and thin experience; C lacks
-    documents, offers a laptop below specification, and has arithmetic errors in its price schedule."""
+    """Three sample bidders. A is complete and cheapest of the qualified bids, with a one-year warranty; B holds an
+    expired quality certificate and thin experience but warrants three years; C lacks documents, offers a laptop below
+    specification, and has arithmetic errors in its price schedule. So the sample corrigendum (warranty raised from
+    one year to three) changes which bid still passes the mandatory gate."""
     def base(legal: str, *, ntn: str, cities: list[str], staff: int, contracts: list[tuple[str, int]], assets: tuple[int, int, int, int],
-             security: int, iso_expiry: str | None, authorised: bool, delayed: int, verified: bool = True) -> list[dict]:
+             security: int, iso_expiry: str | None, authorised: bool, delayed: int, verified: bool = True, warranty: int = 1) -> list[dict]:
+        term = {1: "one (01) year", 3: "three (03) years"}[warranty]
         status = "verified" if verified else "supplier_declared"
         rows = [
             {"type": "ntn_certificate", "title": "NTN certificate", "issuer": "Federal Board of Revenue", "issue": "2019-03-11",
@@ -95,8 +98,8 @@ def suppliers(items: list) -> list[dict]:
              "body": f"ACTIVE TAXPAYER LIST (ATL) STATUS\n\nName: {legal}\nNTN: {ntn}\nATL status on 01 December 2026: ACTIVE"},
             {"type": "company_registration", "title": "Certificate of incorporation", "issuer": "Securities and Exchange Commission of Pakistan", "issue": "2018-09-20",
              "body": f"SECURITIES AND EXCHANGE COMMISSION OF PAKISTAN\nCertificate of Incorporation\n\nCompany: {legal}\nIncorporated under the Companies Act, 2017."},
-            {"type": "warranty_certificate", "title": "Warranty undertaking", "issuer": legal, "issue": "2026-12-05", "attributes": {"warranty_years": 1},
-             "body": f"WARRANTY UNDERTAKING\n\n{legal} warrants that all items offered are brand new, unused and free from defects, and carry a warranty of one (01) year from the date of delivery/installation."},
+            {"type": "warranty_certificate", "title": "Warranty undertaking", "issuer": legal, "issue": "2026-12-05", "attributes": {"warranty_years": warranty},
+             "body": f"WARRANTY UNDERTAKING\n\n{legal} warrants that all items offered are brand new, unused and free from defects, and carry a warranty of {term} from the date of delivery/installation."},
             {"type": "bid_security", "title": "Bid security - pay order", "issuer": "National Bank of Pakistan", "issue": "2026-12-08", "attributes": {"amount": security, "instrument": "Pay Order"},
              "body": f"PAY ORDER\n\nPay to: the procuring agency named in the bidding document\nAmount: PKR {security:,}\nOn account of: {legal}\nPurpose: Bid security"},
             {"type": "audited_financials", "title": "Audited financial statements FY 2025-26", "issuer": "Chartered Accountants", "issue": "2026-09-30",
@@ -162,7 +165,7 @@ def suppliers(items: list) -> list[dict]:
         {"legal": b, "email": "admin@indus-sample.test", "user": "Sara Qureshi", "registration": "SECP-0112907",
          "profile": {"summary": "Certified reseller of computer hardware and office equipment.", "categories": ["IT equipment", "Office equipment"],
                      "capabilities": ["Supply", "Installation"], "locations": ["Islamabad", "Karachi"]},
-         "evidence": base(b, ntn="5120347-1", cities=["Islamabad"], staff=2, security=110_000, iso_expiry="2026-08-31", authorised=True, delayed=0,
+         "evidence": base(b, ntn="5120347-1", cities=["Islamabad"], staff=2, security=110_000, iso_expiry="2026-08-31", authorised=True, delayed=0, warranty=3,
                           contracts=[("Sindh Education Department", 7_200_000), ("Karachi Port Trust", 5_900_000)],
                           assets=(74_000_000, 39_000_000, 41_000_000, 22_000_000)) + datasheets("IT", b),
          "prices": schedule(1.06)},

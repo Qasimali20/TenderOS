@@ -111,9 +111,9 @@ Notes for judges: inference runs live on self-hosted open models, so a workflow 
 two minutes. You can also register your own organisation from the landing page. Other agents can connect to
 the MCP server at `https://tender-os-henna.vercel.app/api/mcp` without signing in.
 
-## Video (4 minutes)
+## Video (4 minutes 25 seconds)
 
-`docs/tenderos-demo.mp4` (1920 by 1080, 40 MB; kept out of the repository). It follows the order the
+`docs/tenderos-demo.mp4` (1920 by 1080, 48 MB; kept out of the repository). It follows the order the
 guidelines recommend:
 
 | Time | Part |
@@ -121,11 +121,13 @@ guidelines recommend:
 | 0:00 | The problem, for suppliers and for authorities |
 | 0:16 | Eight agents, each with one job; models read, code decides, people approve |
 | 0:31 | Product demo on the live system: public notices, a real 91-page bidding document turned into a cited register, compliance by rules, the evidence-only draft and Red Team review, sealed bids and the frozen rubric, the amendment from one year to three, version 2 with version 1 preserved, agent records |
-| 2:33 | Also a tool for other agents: the MCP server, its Wellknown listing, and other live tender sources found through the index |
-| 2:53 | Market size, where we start and how it earns |
-| 3:18 | How it compares with existing tools |
-| 3:33 | Running today on real data |
-| 3:47 | What comes next |
+| 2:17 | The evaluation run again on version 2: the bid with full marks and the lowest price now fails the mandatory gate, and the bidder that already offered three years still stands |
+| 2:38 | Try it yourself: one click on the landing page opens a private copy of the tender, with a guide |
+| 2:57 | Also a tool for other agents: the MCP server, its Wellknown listing, and other live tender sources found through the index |
+| 3:18 | Market size, where we start and how it earns |
+| 3:43 | How it compares with existing tools |
+| 3:58 | Running today on real data |
+| 4:12 | What comes next |
 
 ## Cover image
 

@@ -154,7 +154,9 @@ function AmendmentDetail({ amendment, tender, workflowId, onStarted, onDone }: {
           {reassessment.opened_bids.map((bid) => (
             <div key={bid.bid_id} className="mt-2 rounded-md border border-line">
               <div className="border-b border-line bg-slate-50 px-3 py-1.5 font-medium">{bid.supplier_name} · opened bid</div>
-              <ul className="divide-y divide-line">{bid.changes.map((c) => <TransitionRow key={c.req_key} change={c} />)}</ul>
+              {bid.changes.length
+                ? <ul className="divide-y divide-line">{bid.changes.map((c) => <TransitionRow key={c.req_key} change={c} />)}</ul>
+                : <p className="px-3 py-2 text-[13px] text-ink-soft">Re-checked against the new version: no status changed.</p>}
             </div>
           ))}
           <p className="mt-2 text-xs text-ink-faint">Results recorded under version {amendment.base_version} are kept and stay viewable. Lodged bids are never edited by the system.</p>

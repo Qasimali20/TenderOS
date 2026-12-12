@@ -209,7 +209,8 @@ def state(db: Session, tender: m.Tender) -> dict[str, Any]:
     evaluation = db.scalars(select(m.Evaluation).where(m.Evaluation.tender_id == tender.id, m.Evaluation.is_current.is_(True))).first()
     return {"tender_id": tender.id, "tender_version": tender.current_version, "tender_status": tender.status,
             "amendment_id": amendment.id if amendment else None, "amendment_status": amendment.status if amendment else None,
-            "evaluation_status": evaluation.status if evaluation else None}
+            "evaluation_status": evaluation.status if evaluation else None,
+            "evaluation_version": evaluation.tender_version_number if evaluation else None}
 
 
 CORRIGENDUM = (
