@@ -147,17 +147,27 @@ The public demo keeps the backend private. Vercel serves the built frontend and 
 the Vercel address.
 
 ```
-browser ──> Vercel (static UI + /api proxy) ──> tunnel ──> public API instance (127.0.0.1:8411) ──> PostgreSQL, models
+browser ──> Vercel (static UI + /api proxy) ──> tunnel ──> contained API instance (127.0.0.1:8411) ──> PostgreSQL, models
 ```
 
-1. Choose a long random value for the shared secret: `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
-2. Start the public API instance on the machine that can reach the models:
-   `PROXY_SHARED_SECRET=<secret> scripts/run_public_instance.sh`.
-   It runs as production and answers `403` to any request without the secret, so the tunnel address is useless
-   on its own.
-3. Open a tunnel to `http://127.0.0.1:8411` (for example `cloudflared tunnel --url http://127.0.0.1:8411`).
+1. Put a long random shared secret in a file outside the repository, readable only by you:
+   `echo "PROXY_SHARED_SECRET=$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" > ~/.config/tenderos/public.env`
+2. Start the contained public instance:
+   `PUBLIC_ENV_FILE=~/.config/tenderos/public.env docker compose --profile public up -d --build public`
+3. Open a tunnel to `http://127.0.0.1:8411` (for example a Cloudflare named tunnel).
 4. In Vercel, import the repository with **Root Directory** `frontend` and set two environment variables:
    `BACKEND_URL` (the tunnel address) and `PROXY_SHARED_SECRET` (the same secret). Deploy.
 
-Neither value is stored in the repository. If the tunnel address changes, update `BACKEND_URL` and redeploy.
-Uploads through the proxy are limited by Vercel's request-body limit (about 4.5 MB).
+What protects the machine that hosts the backend:
+
+- **Proxy only.** The public instance answers `403` to any request without the shared secret, so the tunnel
+  address is useless on its own. The secret and the tunnel address live only in Vercel and on the host.
+- **Contained.** The instance runs in a container as an unprivileged user with every capability dropped, on a
+  read-only filesystem. It can write only to the document store, and it cannot see the host's home directory,
+  SSH keys, tunnel credentials or Docker socket. It is published on localhost only and restarts with Docker.
+- **Bounded input.** Uploads are checked by content type, size, page count and unpacked size; sign-in attempts
+  are throttled per visitor; organisations that are not yet verified get a daily allowance of agent runs.
+- **Quiet logs.** Session tokens carried in image and event-stream addresses are redacted from access logs.
+
+Rebuild the instance after changing code (`docker compose --profile public up -d --build public`). Uploads
+through the proxy are limited by Vercel's request-body limit (about 4.5 MB).

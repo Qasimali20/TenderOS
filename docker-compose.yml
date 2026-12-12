@@ -40,6 +40,46 @@ services:
       - tenderos-documents:/data/documents
     restart: unless-stopped
 
+  # The instance the public demo reaches (through the tunnel and the Vercel proxy). Same image as `app`, but
+  # contained: it runs unprivileged on a read-only filesystem, can write only to the document store, has no
+  # access to the host's home directory, SSH keys or Docker socket, and is published on localhost only.
+  #   PUBLIC_ENV_FILE=~/.config/tenderos/public.env docker compose --profile public up -d --build public
+  public:
+    profiles: ["public"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tenderos-app
+    container_name: tenderos-public
+    user: "${PUBLIC_UID:-1000}:${PUBLIC_GID:-1000}"
+    env_file:
+      - .env
+      - ${PUBLIC_ENV_FILE:-.env}
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tenderos}:${POSTGRES_PASSWORD:-tenderos}@db:5432/${POSTGRES_DB:-tenderos}
+      DOCUMENT_STORAGE_PATH: /app/backend/data/documents
+      FRONTEND_DIST: /app/frontend-dist
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PUBLIC_PORT:-8411}:8410"
+    volumes:
+      - ./backend/data:/app/backend/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    mem_limit: 8g
+    restart: unless-stopped
+
 volumes:
   tenderos-pgdata:
   tenderos-documents:

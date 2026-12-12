@@ -8,7 +8,8 @@
  */
 export const config = { runtime: "edge" };
 
-const HOP_BY_HOP = ["host", "connection", "keep-alive", "transfer-encoding", "upgrade", "x-proxy-secret", "content-length"];
+const HOP_BY_HOP = ["host", "connection", "keep-alive", "transfer-encoding", "upgrade", "x-proxy-secret", "x-client-ip",
+  "content-length"];
 
 export default async function handler(request: Request): Promise<Response> {
   const backend = process.env.BACKEND_URL;
@@ -25,6 +26,10 @@ export default async function handler(request: Request): Promise<Response> {
   const headers = new Headers(request.headers);
   HOP_BY_HOP.forEach((name) => headers.delete(name));
   headers.set("X-Proxy-Secret", secret);
+  // The visitor's address as Vercel saw it, so the backend can throttle sign-in attempts per visitor.
+  // A value sent by the browser is discarded above; only this function can set it.
+  const visitor = (request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+  if (visitor) headers.set("X-Client-IP", visitor);
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   try {
