@@ -33,6 +33,36 @@ Track: **Specialized AI Agents**.
 
 **Demo application URL**: https://tender-os-henna.vercel.app/
 
+## How to try it
+
+Open https://tender-os-henna.vercel.app/ and choose **Sign in**. A labelled sample scenario is loaded: one sample
+authority, a tender built from the real PPRA bidding document P198009, and three sample bidders. Every sample
+record has "(sample)" in its name. All sample accounts use the password `sample-tenderos-2026`.
+
+| Sign in as | Email | What to look at |
+|---|---|---|
+| Procurement officer | `officer@sample-authority.test` | Tender Workbench: requirements with page citations, the rubric, the Amendments tab and version history |
+| Evaluator | `evaluator@sample-authority.test` | Evaluation Room: eligibility gates, criterion scores, price corrections, integrity findings |
+| Approver | `approver@sample-authority.test` | Evaluation Room and Audit: the human approval gates |
+| Supplier (strong experience, one expired certificate) | `admin@margalla-sample.test` | Bid Studio: compliance matrix, draft bid, findings, before/after the amendment |
+| Supplier (strong certificates, few references) | `admin@indus-sample.test` | Bid Studio |
+| Supplier (strong finances, incomplete evidence) | `admin@chenab-sample.test` | Bid Studio |
+
+A five-minute path:
+
+1. Sign in as the procurement officer and open the tender in the Workbench. Click a requirement to jump to its
+   source page.
+2. Open the Amendments tab. The tender is at version 2: a warranty change from one to three years has been
+   approved and propagated, and version 1 is still there in the history.
+3. Sign in as the Margalla supplier and open Bid Studio to see that supplier's own before-and-after statuses.
+   Sign in as another supplier to confirm that nothing of Margalla's is visible.
+4. Sign in as the evaluator and open the Evaluation Room: the evaluation is marked stale by the amendment.
+5. Open Agent Control to replay any workflow run, and Audit for the record of who approved what.
+
+Notes for judges: you can also register your own organisation from the landing page. Inference runs live on
+self-hosted open models, so a new workflow takes one to two minutes. File uploads through the public site are
+limited to about 4.5 MB.
+
 ## Video (under five minutes)
 
 Record at 1920 by 1080. Load the sample scenario first (`README.md`, "Sample scenario"). Sample sign-ins use
