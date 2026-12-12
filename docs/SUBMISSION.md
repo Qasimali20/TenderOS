@@ -1,7 +1,9 @@
 # Hackathon submission pack
 
-AGENT STACK 48, lablab.ai. Submissions close 13 December 2026, 15:00 UTC.
-Track: **Specialized AI Agents**.
+AGENT STACK 48. Submissions close 13 December 2026 at 17:00 CET (16:00 UTC, 9:00 PM in Pakistan).
+
+Track: **Specialized AI Agents**, and the special track **Human+Tech Week** (areas: Flourishing Cities &
+Communities; Human+AI Collaboration & Trust).
 
 ## Form fields
 
@@ -23,15 +25,50 @@ Track: **Specialized AI Agents**.
 >
 > Everything runs on self-hosted open models, so tender and bid documents never leave the operator's infrastructure. Workflows are built on LangGraph with checkpoints: a run interrupted by a restart resumes by itself. Every action lands in an append-only audit trail.
 >
-> It is for suppliers who bid for public contracts and for the authorities who run them.
+> It is for suppliers who bid for public contracts and for the authorities who run them: public institutions get a faster, fairer and fully explainable evaluation, and every consequential decision stays with a named person.
 
-**Categories and technologies**: AI agents, multi-agent systems, LangGraph, FastAPI, React, PostgreSQL, pgvector, vLLM, Qwen, document understanding, retrieval, reranking.
+**Categories and technologies**: AI agents, multi-agent systems, LangGraph, FastAPI, React, PostgreSQL, pgvector, vLLM, Qwen, Vercel (Built on Vercel), document understanding, retrieval, reranking.
 
 **GitHub repository**: https://github.com/Qasimali20/TenderOS
 
 **Demo application platform**: Vercel
 
 **Demo application URL**: https://tender-os-henna.vercel.app/
+
+## Human+Tech Week: how TENDEROS meets the challenge requirements
+
+| Requirement | TENDEROS |
+|---|---|
+| A clearly defined human or institutional need | Public bodies must evaluate bids fairly and defend every mark; suppliers lose tenders on paperwork rather than merit. |
+| A functional agent | Eight agents running live on real public tender documents; try it at the demo URL. |
+| Preserves or enhances human agency | Agents prepare and check; they never decide. Publishing, opening bids, unclear eligibility, scores, amendments and the final report each need a named person, recorded in an append-only audit trail. |
+| A tangible improvement over existing approaches | A 91-page bidding document becomes a cited requirements register in about 90 seconds; scores are reproducible from the published rubric; an amendment re-checks only what it changes instead of restarting the work. |
+| A realistic pathway to adoption | It reads the standard bidding-document format already used for Pakistan's federal tenders, and runs entirely on the operator's own infrastructure with open models, so documents never leave the institution. |
+
+## Technical architecture
+
+```
+React + TypeScript UI ── /api ──> FastAPI
+                                    ├─ Security core: sessions, roles, tenant scoping, sealed bids, audit trail
+                                    ├─ Document pipeline: validation → private storage → text / OCR → page-aware chunks → embeddings
+                                    ├─ Agent workflows (LangGraph, PostgreSQL checkpoints, human gates)
+                                    │     Tender Discovery · Opportunity Intelligence · Tender Analysis · Compliance
+                                    │     Bid Preparation · Bid Evaluation · Red Team / Integrity · Audit and Decision
+                                    ├─ Deterministic services: citation check, rule engine, eligibility gates, scoring, price arithmetic,
+                                    │     amendment diff and impact graph
+                                    └─ PostgreSQL + pgvector (system of record) · self-hosted open models on vLLM (chat, vision, OCR, embeddings, reranker)
+```
+
+- **How an agent run works.** Each workflow is a LangGraph graph whose state is checkpointed in PostgreSQL, so an
+  interrupted run resumes. Model output must validate against a schema before it is stored. Every step records
+  its model, duration and evidence, and a run stops at a human gate where a decision is needed.
+- **Models read; code decides.** Models extract requirements, read evidence and draft text. Code verifies that
+  each quoted passage is on the cited page, applies date, legal-entity and threshold rules, computes gates,
+  scores and price corrections, and builds the amendment change set.
+- **Integrations.** Public tender sources (PPRA, World Bank, TED) through a common connector interface; any
+  OpenAI-compatible model endpoint; DOCX and XLSX export of bids and evaluation reports.
+- **Intended use.** A supplier prepares an evidence-backed bid; a procuring authority analyses a tender,
+  opens sealed bids, evaluates them against one approved rubric and handles amendments with a full audit trail.
 
 ## How to try it
 
@@ -63,22 +100,24 @@ Notes for judges: you can also register your own organisation from the landing p
 self-hosted open models, so a new workflow takes one to two minutes. File uploads through the public site are
 limited to about 4.5 MB.
 
-## Video (under five minutes)
+## Video (3 minutes 40 seconds)
 
-Record at 1920 by 1080. Load the sample scenario first (`README.md`, "Sample scenario"). Sample sign-ins use
-the password `sample-tenderos-2026`.
+`docs/tenderos-demo.mp4` (1920 by 1080, 39 MB; kept out of the repository). It follows the order the
+guidelines recommend:
 
-| Time | Screen | Say |
-| --- | --- | --- |
-| 0:00 | Landing page | Tenders are lost on paperwork. TENDEROS puts specialised agents on both sides of a tender. |
-| 0:20 | Sign in as `admin`. Market Intelligence | These are live notices from PPRA, the World Bank and TED. Click a source, a type, a week: everything cross-filters. |
-| 0:50 | Sign in as `admin@margalla-sample.test`. Tender Workbench on the sample tender | The agent read a real 91-page PPRA bidding document. Click a requirement: the source page opens with the sentence highlighted. Code verified the citation. |
-| 1:30 | Bid Studio | Each requirement is checked against this company's documents. The status is decided by rules, with the reason. Open the draft: every statement cites evidence, and the Red Team agent flags what is unsupported. |
-| 2:15 | Sign in as `evaluator@sample-authority.test`. Evaluation Room | Bids were sealed until the deadline. Now three bidders are compared against one frozen rubric. Open a score: the fact counted, the band applied, the evidence. Note the arithmetic correction on the third bidder. |
-| 3:05 | Sign in as `officer@sample-authority.test`. Workbench, Amendments, upload `docs/sample/corrigendum-1-sample.pdf` | The warranty changes from one year to three. The agent proposes the change with its citation; the rule changes from 1 to 3. Approve it. |
-| 3:45 | Same screen after approval, then a supplier's Bid Studio | Version 2 exists, version 1 is preserved. Only the affected checks were re-run. The supplier sees the status before and after. The evaluation is marked stale. |
-| 4:20 | Agent Control Center, then Audit & Approvals | Every agent task, its model, its duration, where it stopped for a person. Every action in an append-only audit trail. |
-| 4:45 | Landing page | Agents prepare and check. People decide. |
+| Time | Part |
+| --- | --- |
+| 0:00 | The problem, for suppliers and for authorities |
+| 0:16 | Eight agents, each with one job; models read, code decides, people approve |
+| 0:31 | Product demo on the live system: public notices, a real 91-page bidding document turned into a cited register, compliance by rules, the evidence-only draft and Red Team review, sealed bids and the frozen rubric, the amendment from one year to three, version 2 with version 1 preserved, agent records |
+| 2:33 | Market size, where we start and how it earns |
+| 2:57 | How it compares with existing tools |
+| 3:12 | Running today on real data |
+| 3:26 | What comes next |
+
+## Cover image
+
+`docs/cover.png` (1920 by 1080, 16:9).
 
 ## Slides
 
