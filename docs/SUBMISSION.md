@@ -83,3 +83,12 @@ the password `sample-tenderos-2026`.
 ## Slides
 
 `docs/slides.pdf`, built from `docs/slides.html`.
+
+Sources for the market figures on the slides:
+
+- World Bank, "How large is public procurement?": about $11 trillion a year, 12% of world GDP (2018 data).
+  https://blogs.worldbank.org/developmenttalk/how-large-public-procurement
+- OECD, Government at a Glance 2025, "Size of public procurement": 12.7% of GDP across the OECD in 2023.
+  https://www.oecd.org/en/publications/2025/06/government-at-a-glance-2025_70e14c6c/full-report/size-of-public-procurement_6979cd47.html
+- Pakistan, 15 to 20% of GDP: the range cited by the regulator and attributed to the World Bank; see PIDE,
+  "Pakistan's Public Procurement Regime". https://pide.org.pk/research/pakistans-public-procurement-regime/
