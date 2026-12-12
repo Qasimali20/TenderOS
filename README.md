@@ -152,6 +152,7 @@ HTTP, stateless, no sign-in). It is read-only and limited to data that is alread
 | `list_requirements` | The requirements register: each requirement with the page it was quoted from, the quoted text, whether code verified the citation, and its machine-checkable rule |
 | `get_evaluation_rubric` | Published criteria, marks and scoring bands |
 | `list_amendments` | What each approved amendment changed, before and after |
+| `find_external_tender_sources` | Other live tender-data tools for places TENDEROS has no connector for, found through the Wellknown index |
 | `check_bid_readiness` | Rule-level screening of facts an agent declares about a company's documents: missing, expired, issued to another entity, below a published threshold |
 
 Connect any MCP client to the public endpoint:
@@ -159,6 +160,23 @@ Connect any MCP client to the public endpoint:
 ```bash
 claude mcp add --transport http tenderos https://tender-os-henna.vercel.app/api/mcp
 ```
+
+### Wellknown index
+
+[Wellknown](https://wellknown.network) is a live index of agents, MCP servers and tools that keeps what a
+publisher declares apart from what the index itself observed. TENDEROS uses it three ways:
+
+- **Listed and observed.** The MCP server is announced as `tenderos-public-procurement-data`; the index probes
+  it and records its liveness and the hash of its tool definitions.
+- **Wider discovery.** Tender Discovery shows other tender-data tools that are responding right now (UK, EU and
+  other national feeds), with declared and observed facts in separate columns. Nothing is connected
+  automatically; a person decides. The same lookup is the `find_external_tender_sources` tool.
+- **Independent status.** The Discovery page shows TENDEROS's own record as the index sees it: live or not,
+  tools observed, response time, and the tool-surface hash, which changes if the tools ever change.
+
+Set `WELLKNOWN_HANDLE` to this deployment's record; `WELLKNOWN_API_KEY` is optional and raises the rate limit;
+an empty `WELLKNOWN_BASE_URL` turns the integration off. Text from the index is third-party data: it is
+trimmed, shown with its provenance and never followed as an instruction.
 
 The server makes no model calls and stores nothing. Bids, evidence libraries, evaluations and audit data are
 not reachable through it. It is advertised for discovery at `/.well-known/ai-catalog.json`.

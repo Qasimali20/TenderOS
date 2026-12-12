@@ -6,6 +6,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "@/api/client";
 import { useSession } from "@/app/session";
 import { cell, cellHead, DaysBadge, Kpi, KpiStrip, PALETTE, Tile } from "@/components/bi";
+import { ExternalSources } from "@/components/ExternalSources";
 import { Badge, Button, Card, Empty, ErrorNote, Modal, PageHeader, Spinner, StatusBadge } from "@/components/ui";
 import { WorkflowLive } from "@/components/WorkflowLive";
 import { useLaunch } from "@/hooks/useTender";
@@ -274,6 +275,7 @@ export default function Discovery() {
             </div>
           </Tile>
         ) : <Card><Empty title={isAuthority ? "No tenders yet" : "No tenders match"}>{isAuthority ? "Create your first tender and upload its bidding documents." : "Clear a filter, or check the sources for new notices."}</Empty></Card>}
+        <ExternalSources />
       </div>
     </>
   );

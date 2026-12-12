@@ -68,10 +68,15 @@ React + TypeScript UI ── /api ──> FastAPI
 - **Integrations.** Public tender sources (PPRA, World Bank, TED) through a common connector interface; any
   OpenAI-compatible model endpoint; DOCX and XLSX export of bids and evaluation reports.
 - **Agent-ready tool.** `POST /api/mcp` is a read-only Model Context Protocol server (Streamable HTTP, no
-  sign-in) with six tools: `search_tenders`, `get_tender`, `list_requirements`, `get_evaluation_rubric`,
-  `list_amendments` and `check_bid_readiness`. Any MCP client can connect to
+  sign-in) with seven tools: `search_tenders`, `get_tender`, `list_requirements`, `get_evaluation_rubric`,
+  `list_amendments`, `check_bid_readiness` and `find_external_tender_sources`. Any MCP client can connect to
   `https://tender-os-henna.vercel.app/api/mcp`; the server is advertised at `/.well-known/ai-catalog.json` for
   discovery indexes. It returns only public data, makes no model calls and stores nothing.
+- **Wellknown.** The MCP server is listed in the Wellknown index (`tenderos-public-procurement-data`), which
+  observes its liveness and tool surface. TENDEROS also queries the index: Tender Discovery and the
+  `find_external_tender_sources` tool show other live tender-data tools for places TENDEROS has no connector
+  for, with what each publisher declares kept apart from what the index observed, and the page shows
+  TENDEROS's own record as the index sees it. A person decides whether to use any external tool.
 - **Intended use.** A supplier prepares an evidence-backed bid; a procuring authority analyses a tender,
   opens sealed bids, evaluates them against one approved rubric and handles amendments with a full audit trail.
 
