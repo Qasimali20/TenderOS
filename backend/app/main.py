@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 import logging
 import threading
 import uuid
@@ -71,11 +72,24 @@ class SecurityHeaders(BaseHTTPMiddleware):
         return response
 
 
+class ProxyOnly(BaseHTTPMiddleware):
+    """For the instance that sits behind the public reverse proxy: refuse anything that did not come through
+    it. The tunnel address is then useless on its own, so it does not matter if it is ever discovered."""
+
+    async def dispatch(self, request: Request, call_next):
+        supplied = request.headers.get("x-proxy-secret", "")
+        if not hmac.compare_digest(supplied.encode(), settings.proxy_shared_secret.encode()):
+            return JSONResponse(status_code=403, content={"detail": "Forbidden"})
+        return await call_next(request)
+
+
 docs = settings.app_env != "production"
 app = FastAPI(title="TENDEROS API", version="0.1.0", lifespan=lifespan,
               docs_url="/api/docs" if docs else None, redoc_url=None,
               openapi_url="/api/openapi.json" if docs else None)
 app.add_middleware(SecurityHeaders)
+if settings.proxy_shared_secret:
+    app.add_middleware(ProxyOnly)  # added last, so it runs first
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=False,
                    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
                    allow_headers=["Authorization", "Content-Type", "Last-Event-ID"],

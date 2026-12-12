@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     worldbank_countries: str = Field(default="Pakistan", description="Project countries to read; empty = all")
     ted_countries: str = Field(default="", description="ISO-3 buyer countries to read from TED; empty = all")
     expensive_calls_per_minute: int = Field(default=20, description="Per-user limit on workflow launches")
+    proxy_shared_secret: str = Field(
+        default="", description="When set, every request must carry it in X-Proxy-Secret (public demo instance)")
 
     @field_validator("document_storage_path", mode="after")
     @classmethod

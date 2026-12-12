@@ -139,3 +139,25 @@ tenant isolation, bid opening, amendment versioning and impact, and prompt-injec
 - Organisation verification is a manual review by a platform administrator; there is no registry lookup.
 
 The full product brief is in `docs/PRODUCT_SPEC.md`.
+
+## Public demo behind Vercel
+
+The public demo keeps the backend private. Vercel serves the built frontend and a small edge function
+(`frontend/api/proxy.ts`) that forwards `/api/*` to the backend through a tunnel. The browser only ever sees
+the Vercel address.
+
+```
+browser ──> Vercel (static UI + /api proxy) ──> tunnel ──> public API instance (127.0.0.1:8411) ──> PostgreSQL, models
+```
+
+1. Choose a long random value for the shared secret: `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+2. Start the public API instance on the machine that can reach the models:
+   `PROXY_SHARED_SECRET=<secret> scripts/run_public_instance.sh`.
+   It runs as production and answers `403` to any request without the secret, so the tunnel address is useless
+   on its own.
+3. Open a tunnel to `http://127.0.0.1:8411` (for example `cloudflared tunnel --url http://127.0.0.1:8411`).
+4. In Vercel, import the repository with **Root Directory** `frontend` and set two environment variables:
+   `BACKEND_URL` (the tunnel address) and `PROXY_SHARED_SECRET` (the same secret). Deploy.
+
+Neither value is stored in the repository. If the tunnel address changes, update `BACKEND_URL` and redeploy.
+Uploads through the proxy are limited by Vercel's request-body limit (about 4.5 MB).
