@@ -29,7 +29,9 @@ Track: **Specialized AI Agents**.
 
 **GitHub repository**: https://github.com/Qasimali20/TenderOS
 
-**Demo application URL**: to be filled in once the app is deployed.
+**Demo application platform**: Vercel
+
+**Demo application URL**: https://tender-os-henna.vercel.app/
 
 ## Video (under five minutes)
 
