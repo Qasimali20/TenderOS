@@ -171,4 +171,5 @@ def rank_bids(bids: list[dict[str, Any]], *, selection_method: str, pass_mark: f
     qualified = sorted((b for b in ranked if b["qualified"]), key=lambda b: (b["evaluated_total"], b["bid_id"]))
     for position, bid in enumerate(qualified, start=1):
         bid["rank"] = position
-    return sorted(ranked, key=lambda b: (b["rank"] is None, b["rank"] or 0, b["bid_id"]))
+    # Ranked bids first; the rest by technical marks, so the table reads the same on every run.
+    return sorted(ranked, key=lambda b: (b["rank"] is None, b["rank"] or 0, -(b.get("technical_total") or 0), b["bid_id"]))
