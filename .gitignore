@@ -13,3 +13,7 @@ backend/data/exports/
 backend/data/fixtures/tenders/
 backend/data/fixtures/llm_cache/
 *.tsbuildinfo
+
+# Working files for the demo film and cover (frames, clips, screenshots); the finished film is docs/tenderos-demo.mp4.
+video/
+docs/tenderos-demo.mp4
