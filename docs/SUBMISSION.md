@@ -110,9 +110,9 @@ Notes for judges: you can also register your own organisation from the landing p
 self-hosted open models, so a new workflow takes one to two minutes. File uploads through the public site are
 limited to about 4.5 MB.
 
-## Video (3 minutes 40 seconds)
+## Video (4 minutes)
 
-`docs/tenderos-demo.mp4` (1920 by 1080, 39 MB; kept out of the repository). It follows the order the
+`docs/tenderos-demo.mp4` (1920 by 1080, 40 MB; kept out of the repository). It follows the order the
 guidelines recommend:
 
 | Time | Part |
@@ -120,10 +120,11 @@ guidelines recommend:
 | 0:00 | The problem, for suppliers and for authorities |
 | 0:16 | Eight agents, each with one job; models read, code decides, people approve |
 | 0:31 | Product demo on the live system: public notices, a real 91-page bidding document turned into a cited register, compliance by rules, the evidence-only draft and Red Team review, sealed bids and the frozen rubric, the amendment from one year to three, version 2 with version 1 preserved, agent records |
-| 2:33 | Market size, where we start and how it earns |
-| 2:57 | How it compares with existing tools |
-| 3:12 | Running today on real data |
-| 3:26 | What comes next |
+| 2:33 | Also a tool for other agents: the MCP server, its Wellknown listing, and other live tender sources found through the index |
+| 2:53 | Market size, where we start and how it earns |
+| 3:18 | How it compares with existing tools |
+| 3:33 | Running today on real data |
+| 3:47 | What comes next |
 
 ## Cover image
 
